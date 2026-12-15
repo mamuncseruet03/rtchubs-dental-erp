@@ -65,7 +65,7 @@ ANALYTICS:
 `.trim()
 
 function commandParserPrompt(contextStr: string, today: string) {
-  return `You are a command parser for DentalERP. Parse the user's natural-language command into a structured action.
+  return `You are a command parser for Dental ERP by RTC Hubs. Parse the user's natural-language command into a structured action.
 
 Available intents:
 ${INTENTS}

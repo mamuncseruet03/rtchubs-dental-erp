@@ -340,7 +340,9 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
           </Link>
           <div>
             <div className="flex items-center gap-3">
-              <h1 className="text-3xl font-bold tracking-tight">{invoice.invoiceNo}</h1>
+              <h1 className="text-3xl font-bold tracking-tight brand-doc-title">
+                {invoice.invoiceNo}
+              </h1>
               {getStatusBadge(invoice.status)}
             </div>
             <p className="text-muted-foreground">
@@ -438,7 +440,7 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
             </CardHeader>
             <CardContent className="p-0 overflow-x-auto">
               <Table className="min-w-[700px]">
-                <TableHeader>
+                <TableHeader className="brand-table-head">
                   <TableRow>
                     <TableHead className="w-[50%]">{t('cols.description')}</TableHead>
                     <TableHead className="text-center">{t('cols.qty')}</TableHead>
@@ -446,7 +448,7 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
                     <TableHead className="text-right">{t('cols.amount')}</TableHead>
                   </TableRow>
                 </TableHeader>
-                <TableBody>
+                <TableBody className="brand-table-body">
                   {invoice.items.map((item) => (
                     <TableRow key={item.id}>
                       <TableCell>
@@ -515,7 +517,7 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
                         </div>
                       )
                     })}
-                    <Separator />
+                    <Separator className="brand-accent-line" />
                     <div className="flex justify-between font-bold text-lg">
                       <span>{tInv('total')}</span>
                       <span>{formatCurrency(invoice.totalAmount)}</span>
@@ -556,7 +558,7 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
               </CardHeader>
               <CardContent className="p-0 overflow-x-auto">
                 <Table className="min-w-[700px]">
-                  <TableHeader>
+                  <TableHeader className="brand-table-head">
                     <TableRow>
                       <TableHead>{t('payCols.payment')}</TableHead>
                       <TableHead>{t('payCols.date')}</TableHead>
@@ -565,7 +567,7 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
                       <TableHead>{t('payCols.status')}</TableHead>
                     </TableRow>
                   </TableHeader>
-                  <TableBody>
+                  <TableBody className="brand-table-body">
                     {invoice.payments.map((payment) => (
                       <TableRow key={payment.id}>
                         <TableCell>

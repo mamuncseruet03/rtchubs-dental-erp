@@ -7,7 +7,7 @@
 import { emailService } from '@/lib/services/email.service'
 import { logger } from '@/lib/logger'
 
-const APP_NAME = 'DentalERP'
+const APP_NAME = 'Dental ERP by RTC Hubs'
 
 function baseUrl(): string {
   return process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
@@ -29,17 +29,18 @@ function wrapHTML(content: string): string {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #1a1a1a; margin: 0; padding: 0; background: #f4f4f5; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #1f2a44; margin: 0; padding: 0; background: #eef5fb; }
     .wrapper { max-width: 560px; margin: 0 auto; padding: 40px 20px; }
-    .card { background: #fff; border-radius: 12px; padding: 32px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
-    .logo { font-size: 20px; font-weight: 700; color: #0284c7; margin-bottom: 24px; }
-    h1 { font-size: 22px; margin: 0 0 12px; }
-    p { margin: 0 0 16px; color: #4a4a4a; font-size: 15px; }
-    .btn { display: inline-block; padding: 12px 28px; background: #0284c7; color: #fff !important; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 15px; }
-    .btn:hover { background: #0369a1; }
-    .muted { font-size: 13px; color: #71717a; }
-    .footer { text-align: center; margin-top: 24px; font-size: 12px; color: #a1a1aa; }
-    .divider { border: none; border-top: 1px solid #e4e4e7; margin: 24px 0; }
+    .card { background: #fff; border-radius: 12px; padding: 32px; box-shadow: 0 1px 3px rgba(41,63,155,0.10); border-top: 4px solid #65a9d8; }
+    .logo { font-size: 20px; font-weight: 700; color: #293f9b; margin-bottom: 24px; }
+    h1 { font-size: 22px; margin: 0 0 12px; color: #1f2a44; }
+    a { color: #304ba8; }
+    p { margin: 0 0 16px; color: #33405e; font-size: 15px; }
+    .btn { display: inline-block; padding: 12px 28px; background: #293f9b; color: #fff !important; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 15px; }
+    .btn:hover { background: #304ba8; }
+    .muted { font-size: 13px; color: #5b6785; }
+    .footer { text-align: center; margin-top: 24px; font-size: 12px; color: #5b6785; }
+    .divider { border: none; border-top: 1px solid #8bbce0; margin: 24px 0; }
   </style>
 </head>
 <body>

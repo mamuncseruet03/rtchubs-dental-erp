@@ -1,11 +1,11 @@
 {
-  "name": "DentalERP - Dental Hospital Management",
-  "short_name": "DentalERP",
+  "name": "Dental ERP by RTC Hubs - Dental Hospital Management",
+  "short_name": "Dental ERP",
   "description": "Comprehensive dental hospital management system",
   "start_url": "/dashboard",
   "display": "standalone",
   "background_color": "#0a0a0a",
-  "theme_color": "#0891B2",
+  "theme_color": "#293F9B",
   "icons": [
     {
       "src": "/icon-192.png",

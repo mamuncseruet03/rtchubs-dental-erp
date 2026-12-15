@@ -90,7 +90,10 @@ class EmailService {
       secure: process.env.SMTP_SECURE ? process.env.SMTP_SECURE === 'true' : port === 465,
       auth: { user, pass: process.env.SMTP_PASSWORD || '' },
       from: {
-        name: (named && named[1].trim().replace(/^"|"$/g, '')) || hospital?.name || 'DentalERP',
+        name:
+          (named && named[1].trim().replace(/^"|"$/g, '')) ||
+          hospital?.name ||
+          'Dental ERP by RTC Hubs',
         email: fromEmail || `noreply@${host}`,
       },
     }
@@ -391,33 +394,37 @@ class EmailService {
     body {
       font-family: Arial, sans-serif;
       line-height: 1.6;
-      color: #333;
+      color: #1f2a44;
       max-width: 600px;
       margin: 0 auto;
       padding: 20px;
     }
     .header {
-      background-color: #0066cc;
-      color: white;
+      background-color: #293f9b;
+      color: #ffffff;
+      border-bottom: 4px solid #65a9d8;
       padding: 20px;
       text-align: center;
     }
     .content {
       padding: 20px;
-      background-color: #f9f9f9;
+      background-color: #eef5fb;
+    }
+    a {
+      color: #304ba8;
     }
     .footer {
       padding: 20px;
       text-align: center;
       font-size: 12px;
-      color: #666;
-      border-top: 1px solid #ddd;
+      color: #5b6785;
+      border-top: 2px solid #65a9d8;
     }
     .button {
       display: inline-block;
       padding: 10px 20px;
-      background-color: #0066cc;
-      color: white;
+      background-color: #293f9b;
+      color: #ffffff !important;
       text-decoration: none;
       border-radius: 5px;
       margin: 10px 0;
@@ -433,7 +440,7 @@ class EmailService {
   </div>
   <div class="footer">
     ${signature}
-    <p>This is an automated email. Please do not reply to this email.</p>
+    <p>This is an automated email from Dental ERP by RTC Hubs. Please do not reply to this email.</p>
   </div>
 </body>
 </html>

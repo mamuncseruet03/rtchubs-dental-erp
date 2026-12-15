@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
         // Send test SMS
         const testMessage =
           testData.message ||
-          'This is a test message from DentalERP. Your SMS gateway is configured correctly.'
+          'This is a test message from Dental ERP by RTC Hubs. Your SMS gateway is configured correctly.'
 
         await smsService.sendSMS({
           hospitalId,
@@ -85,20 +85,20 @@ export async function POST(request: NextRequest) {
         await emailService.initialize(hospitalId)
 
         // Send test email
-        const testSubject = testData.subject || 'Test Email from DentalERP'
+        const testSubject = testData.subject || 'Test Email from Dental ERP by RTC Hubs'
 
         const testBody =
           testData.body ||
           `
-          <div style="font-family: Arial, sans-serif; padding: 20px;">
-            <h2>Email Configuration Test</h2>
+          <div style="font-family: Arial, sans-serif; padding: 20px; color: #1f2a44; background: #eef5fb; border-top: 4px solid #65a9d8;">
+            <h2 style="color: #293f9b;">Email Configuration Test</h2>
             <p>Hello,</p>
-            <p>This is a test email from DentalERP.</p>
+            <p>This is a test email from Dental ERP by RTC Hubs.</p>
             <p>If you're receiving this email, your SMTP settings are configured correctly.</p>
-            <hr style="margin: 20px 0; border: none; border-top: 1px solid #ddd;">
-            <p style="color: #666; font-size: 12px;">
+            <hr style="margin: 20px 0; border: none; border-top: 1px solid #8bbce0;">
+            <p style="color: #5b6785; font-size: 12px;">
               Sent from Dental Hospital Management System<br>
-              DentalERP
+              Dental ERP by RTC Hubs
             </p>
           </div>
         `

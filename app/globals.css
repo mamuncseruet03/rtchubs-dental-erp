@@ -245,62 +245,63 @@
 
 @layer base {
   :root {
+    /* RTC Hubs palette: #293F9B primary, #304BA8 royal, #65A9D8 sky, #8BBCE0 light */
     --background: 0 0% 100%;
     --foreground: 222.2 84% 4.9%;
     --card: 0 0% 100%;
     --card-foreground: 222.2 84% 4.9%;
     --popover: 0 0% 100%;
     --popover-foreground: 222.2 84% 4.9%;
-    --primary: 199 89% 48%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
+    --primary: 228 58% 38%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 205 58% 95%;
+    --secondary-foreground: 228 58% 30%;
     --muted: 210 40% 96.1%;
     --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
+    --accent: 205 58% 92%;
+    --accent-foreground: 228 58% 30%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
     --border: 214.3 31.8% 91.4%;
     --input: 214.3 31.8% 91.4%;
-    --ring: 199 89% 48%;
+    --ring: 227 56% 42%;
     --radius: 0.5rem;
     /* Chart colors */
-    --chart-1: 199 89% 48%;
+    --chart-1: 228 58% 38%;
     --chart-2: 160 60% 45%;
     --chart-3: 262 52% 55%;
     --chart-4: 35 92% 55%;
     --chart-5: 346 77% 50%;
-    --chart-6: 210 60% 50%;
+    --chart-6: 205 60% 62%;
   }
 
   .dark {
-    --background: 222.2 84% 4.9%;
+    --background: 229 45% 8%;
     --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
+    --card: 229 45% 8%;
     --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
+    --popover: 229 45% 8%;
     --popover-foreground: 210 40% 98%;
-    --primary: 199 89% 48%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-    --secondary: 217.2 32.6% 17.5%;
+    --primary: 205 60% 62%;
+    --primary-foreground: 228 58% 15%;
+    --secondary: 228 35% 18%;
     --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
+    --muted: 228 35% 18%;
     --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
+    --accent: 228 35% 20%;
     --accent-foreground: 210 40% 98%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 199 89% 48%;
+    --border: 228 35% 18%;
+    --input: 228 35% 18%;
+    --ring: 205 58% 71%;
     /* Chart colors dark */
-    --chart-1: 199 89% 55%;
+    --chart-1: 205 60% 62%;
     --chart-2: 160 60% 50%;
     --chart-3: 262 52% 60%;
     --chart-4: 35 92% 60%;
     --chart-5: 346 77% 55%;
-    --chart-6: 210 60% 55%;
+    --chart-6: 227 56% 60%;
   }
 }
 
@@ -385,4 +386,34 @@
   select:focus-visible {
     @apply outline-hidden ring-2 ring-ring ring-offset-2 ring-offset-background;
   }
+}
+
+/* RTC Hubs branding for printed documents (invoice, prescription).
+   Unlayered so it wins over the table component utilities; print keeps the colours. */
+.brand-doc-title {
+  color: #293f9b;
+}
+.dark .brand-doc-title {
+  color: #8bbce0;
+}
+.brand-table-head,
+.brand-table-head tr,
+.brand-table-head tr:hover {
+  background-color: #293f9b;
+}
+.brand-table-head th {
+  color: #ffffff;
+}
+.brand-table-body tr {
+  border-color: #8bbce0;
+}
+.brand-accent-line {
+  background-color: #65a9d8;
+}
+.brand-doc-title,
+.brand-table-head,
+.brand-table-head th,
+.brand-accent-line {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
 }

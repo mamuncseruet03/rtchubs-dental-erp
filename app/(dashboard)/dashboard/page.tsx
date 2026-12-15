@@ -362,7 +362,7 @@ export default function DashboardPage() {
                       `${name}: ${percent ? (percent * 100).toFixed(0) : 0}%`
                     }
                     outerRadius={80}
-                    fill="#8884d8"
+                    fill="#293F9B"
                     dataKey="value"
                   >
                     {stats.charts.appointmentsByStatus.map((_: unknown, index: number) => (
@@ -449,11 +449,11 @@ export default function DashboardPage() {
                     }}
                   />
                   <Legend />
-                  <Bar yAxisId="left" dataKey="count" fill="#8884d8" name={t('count')} />
+                  <Bar yAxisId="left" dataKey="count" fill="#293F9B" name={t('count')} />
                   <Bar
                     yAxisId="right"
                     dataKey="revenue"
-                    fill="#82ca9d"
+                    fill="#65A9D8"
                     name={t('revenueWithCurrency', { currency: currencySymbol })}
                   />
                 </BarChart>

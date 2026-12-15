@@ -10,30 +10,30 @@ const inter = Inter({ subsets: ['latin'] })
 
 export const metadata: Metadata = {
   title: {
-    default: 'DentalERP - Open Source Dental Hospital Management Software India',
-    template: '%s | DentalERP',
+    default: 'Dental ERP by RTC Hubs - Open Source Dental Hospital Management Software Bangladesh',
+    template: '%s | Dental ERP by RTC Hubs',
   },
   description:
-    'Free open-source dental clinic management software for India. Patient records, appointment scheduling, GST billing, inventory, AI-powered treatment planning, insurance claims, tele-dentistry. Built for Indian dental hospitals and clinics.',
+    'Free open-source dental clinic management software for Bangladesh. Patient records, appointment scheduling, VAT billing, inventory, AI-powered treatment planning, insurance claims, tele-dentistry. Built for Bangladeshi dental hospitals and clinics.',
   keywords: [
-    'dental software India',
+    'dental software Bangladesh',
     'dental clinic management software',
     'dental hospital management system',
     'dental ERP',
     'dental practice management',
     'open source dental software',
-    'free dental software India',
-    'dental billing software GST',
+    'free dental software Bangladesh',
+    'dental billing software VAT',
     'patient management system dental',
     'appointment scheduling dental',
     'dental clinic software free',
-    'hospital management system India',
-    'HMS India',
+    'hospital management system Bangladesh',
+    'HMS Bangladesh',
     'dental records software',
     'AI dental software',
-    'tele-dentistry India',
+    'tele-dentistry Bangladesh',
     'dental inventory management',
-    'dental insurance claims India',
+    'dental insurance claims Bangladesh',
     'dental lab management',
     'multi-branch dental software',
   ],
@@ -43,16 +43,16 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'en_IN',
-    title: 'DentalERP - Open Source Dental Hospital Management Software',
+    title: 'Dental ERP by RTC Hubs - Open Source Dental Hospital Management Software',
     description:
-      'Free, AI-powered dental clinic management system built for Indian dental hospitals. Patient records, GST billing, appointments, inventory, insurance, tele-dentistry and more.',
-    siteName: 'DentalERP',
+      'Free, AI-powered dental clinic management system built for Bangladeshi dental hospitals. Patient records, VAT billing, appointments, inventory, insurance, tele-dentistry and more.',
+    siteName: 'Dental ERP by RTC Hubs',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'DentalERP - Open Source Dental Hospital Management Software',
+    title: 'Dental ERP by RTC Hubs - Open Source Dental Hospital Management Software',
     description:
-      'Free, AI-powered dental clinic management system for India. 16 AI skills, GST billing, patient portal, tele-dentistry.',
+      'Free, AI-powered dental clinic management system for Bangladesh. 16 AI skills, VAT billing, patient portal, tele-dentistry.',
   },
   robots: {
     index: true,
@@ -61,12 +61,12 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: 'DentalERP',
+    title: 'Dental ERP by RTC Hubs',
   },
 }
 
 export const viewport: Viewport = {
-  themeColor: '#0891B2',
+  themeColor: '#293F9B',
   width: 'device-width',
   initialScale: 1,
 }

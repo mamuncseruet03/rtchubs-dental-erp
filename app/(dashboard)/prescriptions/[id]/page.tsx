@@ -176,7 +176,9 @@ export default function PrescriptionDetailPage() {
                   </div>
                 )}
                 <div>
-                  <h1 className="text-xl font-bold">{hospital?.name || t('defaultClinic')}</h1>
+                  <h1 className="text-xl font-bold brand-doc-title">
+                    {hospital?.name || t('defaultClinic')}
+                  </h1>
                   {hospital?.tagline && (
                     <p className="text-sm text-muted-foreground">{hospital.tagline}</p>
                   )}
@@ -202,7 +204,7 @@ export default function PrescriptionDetailPage() {
               </div>
             </div>
 
-            <Separator className="my-4" />
+            <Separator className="my-4 brand-accent-line" />
 
             {/* Patient Info */}
             <div className="grid grid-cols-2 gap-x-8 gap-y-1 text-sm mb-4">
@@ -244,28 +246,28 @@ export default function PrescriptionDetailPage() {
               </div>
             )}
 
-            <Separator className="my-4" />
+            <Separator className="my-4 brand-accent-line" />
 
             {/* Rx Symbol */}
-            <div className="text-3xl font-serif font-bold mb-4">&#8478;</div>
+            <div className="text-3xl font-serif font-bold mb-4 brand-doc-title">&#8478;</div>
 
             {/* Medications Table */}
             <table className="w-full text-sm mb-6">
-              <thead>
+              <thead className="brand-table-head">
                 <tr className="border-b text-left">
-                  <th className="pb-2 font-medium w-8">{t('colNum')}</th>
-                  <th className="pb-2 font-medium">{t('colMedication')}</th>
-                  <th className="pb-2 font-medium">{t('colDosage')}</th>
-                  <th className="pb-2 font-medium">{t('colFrequency')}</th>
-                  <th className="pb-2 font-medium">{t('colDuration')}</th>
-                  <th className="pb-2 font-medium hidden print:table-cell">{t('colQty')}</th>
+                  <th className="py-2 px-2 font-medium w-8">{t('colNum')}</th>
+                  <th className="py-2 px-2 font-medium">{t('colMedication')}</th>
+                  <th className="py-2 px-2 font-medium">{t('colDosage')}</th>
+                  <th className="py-2 px-2 font-medium">{t('colFrequency')}</th>
+                  <th className="py-2 px-2 font-medium">{t('colDuration')}</th>
+                  <th className="py-2 px-2 font-medium hidden print:table-cell">{t('colQty')}</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="brand-table-body">
                 {prescription.medications.map((med, i) => (
                   <tr key={med.id} className="border-b last:border-0">
-                    <td className="py-3 text-muted-foreground">{i + 1}</td>
-                    <td className="py-3">
+                    <td className="py-3 px-2 text-muted-foreground">{i + 1}</td>
+                    <td className="py-3 px-2">
                       <div className="font-medium">{med.medicationName}</div>
                       <div className="text-xs text-muted-foreground">
                         {[
@@ -283,10 +285,10 @@ export default function PrescriptionDetailPage() {
                         </div>
                       )}
                     </td>
-                    <td className="py-3">{med.dosage}</td>
-                    <td className="py-3">{med.frequency}</td>
-                    <td className="py-3">{med.duration}</td>
-                    <td className="py-3 hidden print:table-cell">{med.quantity || '—'}</td>
+                    <td className="py-3 px-2">{med.dosage}</td>
+                    <td className="py-3 px-2">{med.frequency}</td>
+                    <td className="py-3 px-2">{med.duration}</td>
+                    <td className="py-3 px-2 hidden print:table-cell">{med.quantity || '—'}</td>
                   </tr>
                 ))}
               </tbody>
