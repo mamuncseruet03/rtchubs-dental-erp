@@ -30,8 +30,17 @@ interface GatewayConfig {
   paytmMid: string | null
   paytmMerchantKey: string | null
   paytmWebsite: string | null
+  bkashAppKey?: string | null
+  bkashAppSecret?: string | null
+  bkashUsername?: string | null
+  bkashPassword?: string | null
+  sslcommerzStoreId?: string | null
+  sslcommerzStorePassword?: string | null
+  bdCallbackBase?: string | null
   webhookUrl: string | null
 }
+
+const BD_PROVIDERS = ['BKASH', 'SSLCOMMERZ']
 
 export function GatewaySettings() {
   const { toast } = useToast()
@@ -58,7 +67,19 @@ export function GatewaySettings() {
   const [paytmMerchantKey, setPaytmMerchantKey] = useState('')
   const [paytmWebsite, setPaytmWebsite] = useState('WEBSTAGING')
 
+  // bKash (tokenized checkout)
+  const [bkashAppKey, setBkashAppKey] = useState('')
+  const [bkashAppSecret, setBkashAppSecret] = useState('')
+  const [bkashUsername, setBkashUsername] = useState('')
+  const [bkashPassword, setBkashPassword] = useState('')
+
+  // SSLCommerz
+  const [sslcommerzStoreId, setSslcommerzStoreId] = useState('')
+  const [sslcommerzStorePassword, setSslcommerzStorePassword] = useState('')
+
+  const [bdCallbackBase, setBdCallbackBase] = useState('')
   const [webhookUrl, setWebhookUrl] = useState('')
+  const isBdProvider = BD_PROVIDERS.includes(provider)
 
   useEffect(() => {
     fetchConfig()
@@ -84,6 +105,13 @@ export function GatewaySettings() {
         setPaytmMid(c.paytmMid || '')
         setPaytmMerchantKey(c.paytmMerchantKey || '')
         setPaytmWebsite(c.paytmWebsite || 'WEBSTAGING')
+        setBkashAppKey(c.bkashAppKey || '')
+        setBkashAppSecret(c.bkashAppSecret || '')
+        setBkashUsername(c.bkashUsername || '')
+        setBkashPassword(c.bkashPassword || '')
+        setSslcommerzStoreId(c.sslcommerzStoreId || '')
+        setSslcommerzStorePassword(c.sslcommerzStorePassword || '')
+        setBdCallbackBase(c.bdCallbackBase || '')
         setWebhookUrl(c.webhookUrl || '')
       }
     } catch {
@@ -120,6 +148,12 @@ export function GatewaySettings() {
           paytmMid,
           paytmMerchantKey,
           paytmWebsite,
+          bkashAppKey,
+          bkashAppSecret,
+          bkashUsername,
+          bkashPassword,
+          sslcommerzStoreId,
+          sslcommerzStorePassword,
         }),
       })
 
@@ -203,6 +237,8 @@ export function GatewaySettings() {
                 <SelectValue placeholder={t('selectProvider')} />
               </SelectTrigger>
               <SelectContent>
+                <SelectItem value="BKASH">bKash</SelectItem>
+                <SelectItem value="SSLCOMMERZ">SSLCommerz</SelectItem>
                 <SelectItem value="RAZORPAY">Razorpay</SelectItem>
                 <SelectItem value="PHONEPE">PhonePe</SelectItem>
                 <SelectItem value="PAYTM">Paytm</SelectItem>
@@ -373,8 +409,93 @@ export function GatewaySettings() {
           </div>
         )}
 
+        {/* Bangladesh: bKash and SSLCommerz can both be filled in; the selected one is primary. */}
+        {isBdProvider && (
+          <div className="space-y-4 border-t pt-4">
+            <h4 className="font-medium text-sm">{t('bkashCreds')}</h4>
+            <p className="text-xs text-muted-foreground">{t('bkashHint')}</p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="bk-app-key">{t('bkashAppKey')}</Label>
+                <Input
+                  id="bk-app-key"
+                  autoComplete="off"
+                  value={bkashAppKey}
+                  onChange={(e) => setBkashAppKey(e.target.value)}
+                />
+              </div>
+              <div>
+                <Label htmlFor="bk-app-secret">
+                  {t('bkashAppSecret')}
+                  <Shield className="h-3 w-3 inline ml-1 text-muted-foreground" />
+                </Label>
+                <Input
+                  id="bk-app-secret"
+                  type="password"
+                  autoComplete="off"
+                  value={bkashAppSecret}
+                  onChange={(e) => setBkashAppSecret(e.target.value)}
+                />
+              </div>
+              <div>
+                <Label htmlFor="bk-username">{t('bkashUsername')}</Label>
+                <Input
+                  id="bk-username"
+                  autoComplete="off"
+                  value={bkashUsername}
+                  onChange={(e) => setBkashUsername(e.target.value)}
+                />
+              </div>
+              <div>
+                <Label htmlFor="bk-password">
+                  {t('bkashPassword')}
+                  <Shield className="h-3 w-3 inline ml-1 text-muted-foreground" />
+                </Label>
+                <Input
+                  id="bk-password"
+                  type="password"
+                  autoComplete="off"
+                  value={bkashPassword}
+                  onChange={(e) => setBkashPassword(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <h4 className="font-medium text-sm pt-2">{t('sslcommerzCreds')}</h4>
+            <p className="text-xs text-muted-foreground">{t('sslcommerzHint')}</p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="ssl-store-id">{t('sslcommerzStoreId')}</Label>
+                <Input
+                  id="ssl-store-id"
+                  autoComplete="off"
+                  value={sslcommerzStoreId}
+                  onChange={(e) => setSslcommerzStoreId(e.target.value)}
+                />
+              </div>
+              <div>
+                <Label htmlFor="ssl-store-password">
+                  {t('sslcommerzStorePassword')}
+                  <Shield className="h-3 w-3 inline ml-1 text-muted-foreground" />
+                </Label>
+                <Input
+                  id="ssl-store-password"
+                  type="password"
+                  autoComplete="off"
+                  value={sslcommerzStorePassword}
+                  onChange={(e) => setSslcommerzStorePassword(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+              {t('bdCallbackHint', { url: bdCallbackBase || '/api/payments/callback' })}
+            </div>
+          </div>
+        )}
+
         {/* Webhook URL */}
-        {provider && webhookUrl && (
+        {provider && !isBdProvider && webhookUrl && (
           <div className="border-t pt-4">
             <Label>{t('webhookUrl')}</Label>
             <p className="text-xs text-muted-foreground mb-2">

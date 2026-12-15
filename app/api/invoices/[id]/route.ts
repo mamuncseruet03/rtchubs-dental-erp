@@ -2,9 +2,11 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireAuthAndRole } from '@/lib/api-helpers'
 import { calculateInvoiceTotals } from '@/lib/billing-utils'
+import { usesGstRates } from '@/lib/tax'
 import { DiscountType, InvoiceStatus } from '@/lib/generated/prisma/enums'
 import { logger } from '@/lib/logger'
 import { translateError } from '@/lib/i18n/api-messages'
+import { getClinicVatRate } from '@/lib/tax/clinic-rates'
 
 // GET - Get single invoice with full details
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -67,6 +69,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
           },
         },
         insuranceClaim: true,
+        // Seller details printed on the invoice: GSTIN (IN) or VAT BIN (BD).
+        hospital: { select: { name: true, country: true, gstNumber: true } },
       },
     })
 
@@ -183,6 +187,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
         sgstRate,
         {
           country: hospital?.country,
+          vatRate: await getClinicVatRate(hospitalId, hospital?.country),
           placeOfSupply: existingInvoice.patient?.state ?? undefined,
           clinicRegion: hospital?.state ?? undefined,
         }
@@ -195,9 +200,9 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
         discountValue: discountValue !== undefined ? discountValue : existingInvoice.discountValue,
         discountAmount: calculatedTotals.discountAmount,
         taxableAmount: calculatedTotals.taxableAmount,
-        cgstRate,
+        cgstRate: usesGstRates(calculatedTotals.taxComponents) ? cgstRate : 0,
         cgstAmount: calculatedTotals.cgstAmount,
-        sgstRate,
+        sgstRate: usesGstRates(calculatedTotals.taxComponents) ? sgstRate : 0,
         sgstAmount: calculatedTotals.sgstAmount,
         taxComponents: calculatedTotals.taxComponents,
         taxAmount: calculatedTotals.taxAmount,

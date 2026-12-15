@@ -224,7 +224,7 @@ export const discountTypeConfig: Record<
   },
   FIXED: {
     label: 'Fixed Amount',
-    symbol: '₹',
+    symbol: '৳',
   },
 }
 
@@ -297,6 +297,8 @@ export interface InvoiceTaxContext {
   placeOfSupply?: string
   clinicRegion?: string
   igstRate?: number
+  /** Single-rate VAT (BD, EU). Omitted, the provider uses its own default. */
+  vatRate?: number
 }
 
 // Calculate invoice totals
@@ -350,7 +352,7 @@ export function calculateInvoiceTotals(
   const taxResult = provider.calculate(taxableAmount, {
     placeOfSupply: taxContext?.placeOfSupply,
     clinicRegion: taxContext?.clinicRegion,
-    rates: { cgstRate, sgstRate, igstRate: taxContext?.igstRate },
+    rates: { cgstRate, sgstRate, igstRate: taxContext?.igstRate, vatRate: taxContext?.vatRate },
   })
 
   // Legacy CGST/SGST columns, derived from the component list so existing GST
@@ -582,6 +584,7 @@ export function calculateDueDate(invoiceDate: Date, paymentTermDays: number): Da
 // Major/minor currency unit names for the amount-in-words line. Falls back to
 // the ISO code as the major unit and generic "Cents" for the minor.
 const CURRENCY_WORDS: Record<string, { major: string; minor: string }> = {
+  BDT: { major: 'Taka', minor: 'Poisha' },
   INR: { major: 'Rupees', minor: 'Paise' },
   USD: { major: 'Dollars', minor: 'Cents' },
   EUR: { major: 'Euros', minor: 'Cents' },
@@ -606,7 +609,7 @@ export function numberToWords(
 ): string {
   const currency = (options.currency ?? getLocaleDefaults(options.locale).currency).toUpperCase()
   const units = CURRENCY_WORDS[currency] ?? { major: currency, minor: 'Cents' }
-  const useIndianSystem = currency === 'INR'
+  const useIndianSystem = currency === 'INR' || currency === 'BDT'
 
   if (num === 0) return 'Zero'
 

@@ -14,8 +14,19 @@ import {
   Building2,
   Phone,
   Mail,
+  QrCode,
+  Smartphone,
 } from 'lucide-react'
 import { formatCurrency as formatAmount } from '@/lib/i18n/format'
+
+/** Bangladeshi payment options for this clinic, resolved server-side. */
+export interface BdPaymentMethods {
+  bkash: boolean
+  sslcommerz: boolean
+  banglaQrConfigured: boolean
+  /** Rendered Bangla QR (SVG markup) for the amount due, when available. */
+  banglaQrSvg: string | null
+}
 
 interface PayPageProps {
   token: string
@@ -47,6 +58,10 @@ interface PayPageProps {
   isExpired: boolean
   isUsed: boolean
   isPaid: boolean
+  /** Bangladesh clinics only; null elsewhere. */
+  bdMethods?: BdPaymentMethods | null
+  /** `?payment=` set by the bKash/SSLCommerz return redirect. */
+  returnStatus?: string
 }
 
 type PayState = 'idle' | 'loading' | 'checkout' | 'verifying' | 'success' | 'error'
@@ -62,56 +77,75 @@ export function PayPage({
   isExpired,
   isUsed,
   isPaid,
+  bdMethods = null,
+  returnStatus,
 }: PayPageProps) {
   const t = useTranslations('pay')
-  const [state, setState] = useState<PayState>('idle')
-  const [errorMsg, setErrorMsg] = useState('')
+  const [state, setState] = useState<PayState>(
+    returnStatus === 'success'
+      ? 'success'
+      : returnStatus === 'failed' || returnStatus === 'cancelled'
+        ? 'error'
+        : 'idle'
+  )
+  const [errorMsg, setErrorMsg] = useState(
+    returnStatus === 'cancelled'
+      ? t('bd.cancelled')
+      : returnStatus === 'failed'
+        ? t('bd.notConfirmed')
+        : ''
+  )
 
   const formatCurrency = (val: number) =>
     formatAmount(val, { locale, currency, minimumFractionDigits: 0 })
 
   const canPay = !isExpired && !isUsed && !isPaid && amount > 0
 
-  const initiatePayment = useCallback(async () => {
-    try {
-      setState('loading')
-      setErrorMsg('')
+  const initiatePayment = useCallback(
+    async (provider?: 'BKASH' | 'SSLCOMMERZ') => {
+      try {
+        setState('loading')
+        setErrorMsg('')
 
-      // Create order via public endpoint (uses token-based auth)
-      const orderRes = await fetch('/api/payments/public-order', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token, amount }),
-      })
+        // Create order via public endpoint (uses token-based auth)
+        const orderRes = await fetch('/api/payments/public-order', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token, amount, provider }),
+        })
 
-      if (!orderRes.ok) {
-        const data = await orderRes.json()
-        throw new Error(data.error || t('createFailed'))
+        if (!orderRes.ok) {
+          const data = await orderRes.json()
+          throw new Error(data.error || t('createFailed'))
+        }
+
+        const orderData = await orderRes.json()
+        const { checkout, order } = orderData
+
+        setState('checkout')
+
+        switch (checkout.provider) {
+          case 'razorpay':
+            await handleRazorpay(checkout, order)
+            break
+          case 'phonepe':
+          case 'bkash':
+          case 'sslcommerz':
+            handleRedirect(checkout.redirectUrl)
+            break
+          case 'paytm':
+            handlePaytmRedirect(checkout)
+            break
+          default:
+            throw new Error(t('unsupportedProvider'))
+        }
+      } catch (err: unknown) {
+        setState('error')
+        setErrorMsg(err instanceof Error ? err.message : t('paymentFailedGeneric'))
       }
-
-      const orderData = await orderRes.json()
-      const { checkout, order } = orderData
-
-      setState('checkout')
-
-      switch (checkout.provider) {
-        case 'razorpay':
-          await handleRazorpay(checkout, order)
-          break
-        case 'phonepe':
-          handleRedirect(checkout.redirectUrl)
-          break
-        case 'paytm':
-          handlePaytmRedirect(checkout)
-          break
-        default:
-          throw new Error(t('unsupportedProvider'))
-      }
-    } catch (err: unknown) {
-      setState('error')
-      setErrorMsg(err instanceof Error ? err.message : t('paymentFailedGeneric'))
-    }
-  }, [token, amount, t])
+    },
+    [token, amount, t]
+  )
 
   const handleRazorpay = async (
     checkout: Record<string, unknown>,
@@ -299,8 +333,55 @@ export function PayPage({
           </div>
 
           {/* Payment button / states */}
-          {state === 'idle' && canPay && (
-            <Button className="w-full" size="lg" onClick={initiatePayment}>
+          {/* Bangladesh: bKash, SSLCommerz (cards, banks, MFS) and Bangla QR */}
+          {state === 'idle' && canPay && bdMethods && (
+            <div className="space-y-3" data-testid="bd-payment-methods">
+              <p className="text-sm font-medium">{t('bd.choose')}</p>
+              {(
+                [
+                  ['BKASH', 'bKash', bdMethods.bkash, Smartphone],
+                  ['SSLCOMMERZ', 'SSLCommerz', bdMethods.sslcommerz, CreditCard],
+                ] as const
+              ).map(([provider, label, configured, Icon]) => (
+                <div
+                  key={provider}
+                  className="flex items-center justify-between rounded-lg border p-3"
+                >
+                  <span className="flex items-center gap-2 text-sm font-medium">
+                    <Icon className="h-4 w-4" /> {label}
+                  </span>
+                  {configured ? (
+                    <Button size="sm" onClick={() => initiatePayment(provider)}>
+                      {t('bd.payWith', { method: label })}
+                    </Button>
+                  ) : (
+                    <span className="text-xs text-muted-foreground">{t('bd.notConfigured')}</span>
+                  )}
+                </div>
+              ))}
+              <div className="rounded-lg border p-3 space-y-2">
+                <span className="flex items-center gap-2 text-sm font-medium">
+                  <QrCode className="h-4 w-4" /> Bangla QR
+                </span>
+                {bdMethods.banglaQrSvg ? (
+                  <div className="flex flex-col items-center gap-2">
+                    <div
+                      className="bg-white p-2 rounded"
+                      aria-label={t('bd.qrAlt')}
+                      role="img"
+                      dangerouslySetInnerHTML={{ __html: bdMethods.banglaQrSvg }}
+                    />
+                    <p className="text-xs text-muted-foreground text-center">{t('bd.qrHint')}</p>
+                  </div>
+                ) : (
+                  <p className="text-xs text-muted-foreground">{t('bd.qrUnavailable')}</p>
+                )}
+              </div>
+            </div>
+          )}
+
+          {state === 'idle' && canPay && !bdMethods && (
+            <Button className="w-full" size="lg" onClick={() => initiatePayment()}>
               <CreditCard className="h-4 w-4 mr-2" />
               {t('pay', { amount: formatCurrency(amount) })}
             </Button>
@@ -341,7 +422,10 @@ export function PayPage({
               <p className="font-medium text-red-600">{t('failedTitle')}</p>
               <p className="text-sm text-muted-foreground text-center">{errorMsg}</p>
               {canPay && (
-                <Button onClick={initiatePayment} variant="outline">
+                <Button
+                  onClick={() => (bdMethods ? setState('idle') : initiatePayment())}
+                  variant="outline"
+                >
                   {t('tryAgain')}
                 </Button>
               )}

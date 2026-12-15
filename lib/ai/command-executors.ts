@@ -7,6 +7,7 @@
 import { Prisma } from '@/lib/generated/prisma/client'
 import { prisma } from '@/lib/prisma'
 import { getTaxProvider } from '@/lib/tax'
+import { getClinicVatRate } from '@/lib/tax/clinic-rates'
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -465,7 +466,7 @@ export async function execCreateTreatment(params: Record<string, string>, hospit
 
   return {
     success: true,
-    message: `Treatment ${treatment.treatmentNo} created: ${procedure.name} for ${patient.firstName} ${patient.lastName} by Dr. ${doctor.firstName}. Cost: ₹${Number(treatment.cost).toLocaleString('en-IN')}.`,
+    message: `Treatment ${treatment.treatmentNo} created: ${procedure.name} for ${patient.firstName} ${patient.lastName} by Dr. ${doctor.firstName}. Cost: ৳${Number(treatment.cost).toLocaleString('en-IN')}.`,
   }
 }
 
@@ -541,7 +542,7 @@ export async function execShowTreatments(params: Record<string, string>, hospita
       patient: `${t.patient.firstName} ${t.patient.lastName}`,
       procedure: t.procedure.name,
       doctor: `Dr. ${t.doctor.firstName}`,
-      cost: `₹${Number(t.cost).toLocaleString('en-IN')}`,
+      cost: `৳${Number(t.cost).toLocaleString('en-IN')}`,
       status: t.status,
       date: t.createdAt.toISOString().split('T')[0],
     })),
@@ -581,7 +582,7 @@ export async function execCreateInvoice(params: Record<string, string>, hospital
   const taxResult = getTaxProvider(hospital?.country).calculate(taxableAmount, {
     placeOfSupply: patient.state ?? undefined,
     clinicRegion: hospital?.state ?? undefined,
-    rates: { cgstRate, sgstRate },
+    rates: { cgstRate, sgstRate, vatRate: await getClinicVatRate(hospitalId, hospital?.country) },
   })
   const cgstAmount = taxResult.components.find((c) => c.code === 'CGST')?.amount ?? 0
   const sgstAmount = taxResult.components.find((c) => c.code === 'SGST')?.amount ?? 0
@@ -596,8 +597,8 @@ export async function execCreateInvoice(params: Record<string, string>, hospital
       patientId: patient.id,
       subtotal,
       taxableAmount,
-      cgstRate,
-      sgstRate,
+      cgstRate: cgstAmount ? cgstRate : 0,
+      sgstRate: sgstAmount ? sgstRate : 0,
       cgstAmount,
       sgstAmount,
       taxComponents: taxResult.components as unknown as Prisma.InputJsonValue,
@@ -618,7 +619,7 @@ export async function execCreateInvoice(params: Record<string, string>, hospital
 
   return {
     success: true,
-    message: `Invoice ${invoice.invoiceNo} created for ${patient.firstName} ${patient.lastName}. Subtotal: ₹${subtotal.toLocaleString('en-IN')}, GST: ₹${taxResult.totalTax.toFixed(2)}, Total: ₹${totalAmount.toFixed(2)}. Includes ${unbilled.length} treatment(s).`,
+    message: `Invoice ${invoice.invoiceNo} created for ${patient.firstName} ${patient.lastName}. Subtotal: ৳${subtotal.toLocaleString('en-IN')}, ${taxResult.components.map((c) => c.label).join('+') || 'Tax'}: ৳${taxResult.totalTax.toFixed(2)}, Total: ৳${totalAmount.toFixed(2)}. Includes ${unbilled.length} treatment(s).`,
     invoiceNo: invoice.invoiceNo,
   }
 }
@@ -658,7 +659,7 @@ export async function execRecordPayment(params: Record<string, string>, hospital
   if (amount > Number(invoice.balanceAmount)) {
     return {
       success: false,
-      message: `Amount ₹${amount} exceeds balance ₹${Number(invoice.balanceAmount).toLocaleString('en-IN')}.`,
+      message: `Amount ৳${amount} exceeds balance ৳${Number(invoice.balanceAmount).toLocaleString('en-IN')}.`,
     }
   }
 
@@ -690,7 +691,7 @@ export async function execRecordPayment(params: Record<string, string>, hospital
 
   return {
     success: true,
-    message: `Payment ${paymentNo} of ₹${amount.toLocaleString('en-IN')} recorded for invoice ${invoice.invoiceNo} (${invoice.patient.firstName} ${invoice.patient.lastName}). ${newBalance <= 0 ? 'Invoice fully paid.' : `Remaining balance: ₹${newBalance.toFixed(2)}.`}`,
+    message: `Payment ${paymentNo} of ৳${amount.toLocaleString('en-IN')} recorded for invoice ${invoice.invoiceNo} (${invoice.patient.firstName} ${invoice.patient.lastName}). ${newBalance <= 0 ? 'Invoice fully paid.' : `Remaining balance: ৳${newBalance.toFixed(2)}.`}`,
   }
 }
 
@@ -715,9 +716,9 @@ export async function execShowInvoices(params: Record<string, string>, hospitalI
     invoices: invoices.map((i) => ({
       invoiceNo: i.invoiceNo,
       patient: `${i.patient.firstName} ${i.patient.lastName}`,
-      total: `₹${Number(i.totalAmount).toLocaleString('en-IN')}`,
-      paid: `₹${Number(i.paidAmount).toLocaleString('en-IN')}`,
-      balance: `₹${Number(i.balanceAmount).toLocaleString('en-IN')}`,
+      total: `৳${Number(i.totalAmount).toLocaleString('en-IN')}`,
+      paid: `৳${Number(i.paidAmount).toLocaleString('en-IN')}`,
+      balance: `৳${Number(i.balanceAmount).toLocaleString('en-IN')}`,
       status: i.status,
       date: i.createdAt.toISOString().split('T')[0],
     })),
@@ -734,11 +735,11 @@ export async function execCheckOverdue(hospitalId: string) {
   return {
     success: true,
     count: overdue.length,
-    totalOverdue: `₹${overdue.reduce((s, i) => s + Number(i.balanceAmount), 0).toLocaleString('en-IN')}`,
+    totalOverdue: `৳${overdue.reduce((s, i) => s + Number(i.balanceAmount), 0).toLocaleString('en-IN')}`,
     invoices: overdue.map((i) => ({
       invoiceNo: i.invoiceNo,
       patient: `${i.patient.firstName} ${i.patient.lastName}`,
-      balance: `₹${Number(i.balanceAmount).toLocaleString('en-IN')}`,
+      balance: `৳${Number(i.balanceAmount).toLocaleString('en-IN')}`,
     })),
   }
 }
@@ -775,8 +776,8 @@ export async function execShowRevenue(params: Record<string, string>, hospitalId
   return {
     success: true,
     period,
-    totalBilled: `₹${billed.toLocaleString('en-IN')}`,
-    totalCollected: `₹${collected.toLocaleString('en-IN')}`,
+    totalBilled: `৳${billed.toLocaleString('en-IN')}`,
+    totalCollected: `৳${collected.toLocaleString('en-IN')}`,
     collectionRate: billed > 0 ? `${((collected / billed) * 100).toFixed(1)}%` : 'N/A',
     invoiceCount: invoices.length,
   }
@@ -1272,7 +1273,7 @@ export async function execDailySummary(hospitalId: string) {
         remaining: todayAppointments - completedToday - cancelledToday - noShowToday,
       },
       billing: {
-        todayCollected: `₹${Number(todayRevenue._sum.amount || 0).toLocaleString('en-IN')}`,
+        todayCollected: `৳${Number(todayRevenue._sum.amount || 0).toLocaleString('en-IN')}`,
         pendingInvoices,
         overdueInvoices,
       },
@@ -1327,7 +1328,7 @@ export async function execCheckPatient(params: Record<string, string>, hospitalI
       gender: patient.gender,
       email: patient.email,
       medicalFlags: flags,
-      outstandingBalance: `₹${patient.invoices.reduce((s, i) => s + Number(i.balanceAmount), 0).toLocaleString('en-IN')}`,
+      outstandingBalance: `৳${patient.invoices.reduce((s, i) => s + Number(i.balanceAmount), 0).toLocaleString('en-IN')}`,
       recentAppointments: patient.appointments.map(
         (a) => `${a.scheduledDate.toISOString().split('T')[0]} – ${a.appointmentType} (${a.status})`
       ),

@@ -133,15 +133,15 @@ describe('Billing Utils - calculateInvoiceTotals', () => {
 })
 
 describe('Billing Utils - formatCurrency', () => {
-  it('should format positive amounts in INR', () => {
+  it('should format positive amounts in BDT (default)', () => {
     const result = formatCurrency(1234.56)
     expect(result).toContain('1,234.56')
-    expect(result).toContain('₹')
+    expect(result).toContain('৳')
   })
 
   it('should handle null/undefined', () => {
-    expect(formatCurrency(null)).toBe('₹0.00')
-    expect(formatCurrency(undefined)).toBe('₹0.00')
+    expect(formatCurrency(null)).toBe('৳0.00')
+    expect(formatCurrency(undefined)).toBe('৳0.00')
   })
 
   it('should handle string amounts', () => {
@@ -149,7 +149,7 @@ describe('Billing Utils - formatCurrency', () => {
   })
 
   it('should handle invalid string amounts', () => {
-    expect(formatCurrency('invalid')).toBe('₹0.00')
+    expect(formatCurrency('invalid')).toBe('৳0.00')
   })
 
   it('should format zero correctly', () => {
@@ -309,35 +309,35 @@ describe('Billing Utils - numberToWords', () => {
   })
 
   it('should convert small numbers', () => {
-    expect(numberToWords(5)).toBe('Five Rupees Only')
-    expect(numberToWords(15)).toBe('Fifteen Rupees Only')
-    expect(numberToWords(99)).toBe('Ninety Nine Rupees Only')
+    expect(numberToWords(5)).toBe('Five Taka Only')
+    expect(numberToWords(15)).toBe('Fifteen Taka Only')
+    expect(numberToWords(99)).toBe('Ninety Nine Taka Only')
   })
 
   it('should convert hundreds', () => {
-    expect(numberToWords(100)).toBe('One Hundred Rupees Only')
-    expect(numberToWords(500)).toBe('Five Hundred Rupees Only')
-    expect(numberToWords(999)).toBe('Nine Hundred Ninety Nine Rupees Only')
+    expect(numberToWords(100)).toBe('One Hundred Taka Only')
+    expect(numberToWords(500)).toBe('Five Hundred Taka Only')
+    expect(numberToWords(999)).toBe('Nine Hundred Ninety Nine Taka Only')
   })
 
   it('should convert thousands (Indian format)', () => {
-    expect(numberToWords(1000)).toBe('One Thousand Rupees Only')
-    expect(numberToWords(50000)).toBe('Fifty Thousand Rupees Only')
+    expect(numberToWords(1000)).toBe('One Thousand Taka Only')
+    expect(numberToWords(50000)).toBe('Fifty Thousand Taka Only')
   })
 
   it('should convert lakhs (Indian format)', () => {
-    expect(numberToWords(100000)).toBe('One Lakh Rupees Only')
-    expect(numberToWords(500000)).toBe('Five Lakh Rupees Only')
+    expect(numberToWords(100000)).toBe('One Lakh Taka Only')
+    expect(numberToWords(500000)).toBe('Five Lakh Taka Only')
   })
 
   it('should convert crores (Indian format)', () => {
-    expect(numberToWords(10000000)).toBe('One Crore Rupees Only')
+    expect(numberToWords(10000000)).toBe('One Crore Taka Only')
   })
 
   it('should handle decimal amounts (paise)', () => {
     const result = numberToWords(100.5)
-    expect(result).toContain('One Hundred Rupees')
-    expect(result).toContain('Fifty Paise')
+    expect(result).toContain('One Hundred Taka')
+    expect(result).toContain('Fifty Poisha')
   })
 
   it('uses short scale and Dollars/Cents for USD', () => {

@@ -40,6 +40,16 @@ export async function GET() {
       paytmMid: config.paytmMid,
       paytmMerchantKey: config.paytmMerchantKey ? mask(decrypt(config.paytmMerchantKey)) : null,
       paytmWebsite: config.paytmWebsite,
+      bkashAppKey: config.bkashAppKey,
+      bkashAppSecret: config.bkashAppSecret ? mask(decrypt(config.bkashAppSecret)) : null,
+      bkashUsername: config.bkashUsername,
+      bkashPassword: config.bkashPassword ? mask(decrypt(config.bkashPassword)) : null,
+      sslcommerzStoreId: config.sslcommerzStoreId,
+      sslcommerzStorePassword: config.sslcommerzStorePassword
+        ? mask(decrypt(config.sslcommerzStorePassword))
+        : null,
+      // Redirect gateways call back to these; they must be public https URLs.
+      bdCallbackBase: `${process.env.NEXTAUTH_URL}/api/payments/callback`,
       webhookUrl: `${process.env.NEXTAUTH_URL}/api/webhooks/payment/${config.provider.toLowerCase()}`,
     },
   })
@@ -69,11 +79,21 @@ export async function PUT(req: NextRequest) {
     paytmMid,
     paytmMerchantKey,
     paytmWebsite,
+    bkashAppKey,
+    bkashAppSecret,
+    bkashUsername,
+    bkashPassword,
+    sslcommerzStoreId,
+    sslcommerzStorePassword,
   } = body
 
-  if (!provider || !['RAZORPAY', 'PHONEPE', 'PAYTM'].includes(provider)) {
+  if (!provider || !['RAZORPAY', 'PHONEPE', 'PAYTM', 'BKASH', 'SSLCOMMERZ'].includes(provider)) {
     return NextResponse.json(
-      { error: await translateError('Valid provider is required (RAZORPAY, PHONEPE, PAYTM)') },
+      {
+        error: await translateError(
+          'Valid provider is required (RAZORPAY, PHONEPE, PAYTM, BKASH, SSLCOMMERZ)'
+        ),
+      },
       { status: 400 }
     )
   }
@@ -105,6 +125,12 @@ export async function PUT(req: NextRequest) {
     data.paytmMid = null
     data.paytmMerchantKey = null
     data.paytmWebsite = null
+    data.bkashAppKey = null
+    data.bkashAppSecret = null
+    data.bkashUsername = null
+    data.bkashPassword = null
+    data.sslcommerzStoreId = null
+    data.sslcommerzStorePassword = null
   }
 
   // PhonePe fields
@@ -122,6 +148,12 @@ export async function PUT(req: NextRequest) {
     data.paytmMid = null
     data.paytmMerchantKey = null
     data.paytmWebsite = null
+    data.bkashAppKey = null
+    data.bkashAppSecret = null
+    data.bkashUsername = null
+    data.bkashPassword = null
+    data.sslcommerzStoreId = null
+    data.sslcommerzStorePassword = null
   }
 
   // Paytm fields
@@ -139,6 +171,45 @@ export async function PUT(req: NextRequest) {
     data.phonepeMerchantId = null
     data.phonepeSaltKey = null
     data.phonepeSaltIndex = null
+    data.bkashAppKey = null
+    data.bkashAppSecret = null
+    data.bkashUsername = null
+    data.bkashPassword = null
+    data.sslcommerzStoreId = null
+    data.sslcommerzStorePassword = null
+  }
+
+  // Bangladesh: bKash and SSLCommerz can both be stored; `provider` is the
+  // primary one. Fields that are sent are saved (secrets encrypted, masked
+  // values ignored); the other BD provider's stored credentials are kept.
+  if (provider === 'BKASH' || provider === 'SSLCOMMERZ') {
+    const secret = (value: unknown, existingValue: string | null | undefined) =>
+      typeof value === 'string' && value && !value.startsWith('****')
+        ? encrypt(value)
+        : value === ''
+          ? null
+          : (existingValue ?? null)
+    const plain = (value: unknown, existingValue: string | null | undefined) =>
+      typeof value === 'string' ? value || null : (existingValue ?? null)
+
+    data.bkashAppKey = plain(bkashAppKey, existing?.bkashAppKey)
+    data.bkashAppSecret = secret(bkashAppSecret, existing?.bkashAppSecret)
+    data.bkashUsername = plain(bkashUsername, existing?.bkashUsername)
+    data.bkashPassword = secret(bkashPassword, existing?.bkashPassword)
+    data.sslcommerzStoreId = plain(sslcommerzStoreId, existing?.sslcommerzStoreId)
+    data.sslcommerzStorePassword = secret(
+      sslcommerzStorePassword,
+      existing?.sslcommerzStorePassword
+    )
+    // Indian gateways do not take BDT.
+    data.razorpayKeyId = null
+    data.razorpayKeySecret = null
+    data.phonepeMerchantId = null
+    data.phonepeSaltKey = null
+    data.phonepeSaltIndex = null
+    data.paytmMid = null
+    data.paytmMerchantKey = null
+    data.paytmWebsite = null
   }
 
   const config = await prisma.paymentGatewayConfig.upsert({

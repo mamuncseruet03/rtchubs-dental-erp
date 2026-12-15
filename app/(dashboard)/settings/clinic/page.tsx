@@ -24,8 +24,8 @@ import { locales, localeDefaults, getLocaleLabel, type Locale } from '@/lib/i18n
 // Small curated option sets for the regional selectors. The clinic's current
 // stored value is always merged in, so a hand-set value outside these lists is
 // never silently dropped.
-const CURRENCIES = ['INR', 'USD', 'EUR', 'GBP', 'AED', 'SGD', 'AUD', 'CAD', 'JPY']
-const COUNTRIES = ['IN', 'US', 'GB', 'AE', 'SG', 'AU', 'CA', 'DE', 'JP']
+const CURRENCIES = ['BDT', 'INR', 'USD', 'EUR', 'GBP', 'AED', 'SGD', 'AUD', 'CAD', 'JPY']
+const COUNTRIES = ['BD', 'IN', 'US', 'GB', 'AE', 'SG', 'AU', 'CA', 'DE', 'JP']
 const TIME_ZONES: string[] = (() => {
   try {
     return (Intl as unknown as { supportedValuesOf: (k: string) => string[] }).supportedValuesOf(
@@ -127,8 +127,8 @@ export default function ClinicSettingsPage() {
     bankIfsc: '',
     upiId: '',
     locale: 'en-IN',
-    country: 'IN',
-    currency: 'INR',
+    country: 'BD',
+    currency: 'BDT',
     timezone: 'Asia/Kolkata',
   })
 
@@ -167,8 +167,8 @@ export default function ClinicSettingsPage() {
           bankIfsc: result.data.bankIfsc || '',
           upiId: result.data.upiId || '',
           locale: result.data.locale || 'en-IN',
-          country: result.data.country || 'IN',
-          currency: result.data.currency || 'INR',
+          country: result.data.country || 'BD',
+          currency: result.data.currency || 'BDT',
           timezone: result.data.timezone || 'Asia/Kolkata',
         })
       }
@@ -623,12 +623,17 @@ export default function ClinicSettingsPage() {
               </div>
 
               <div>
-                <Label htmlFor="gstNumber">{t('gstNumber')}</Label>
+                {/* Same column, country-specific meaning: VAT BIN (BD) or GSTIN (IN). */}
+                <Label htmlFor="gstNumber">
+                  {formData.country === 'BD' ? t('vatBin') : t('gstNumber')}
+                </Label>
                 <Input
                   id="gstNumber"
                   value={formData.gstNumber}
                   onChange={(e) => handleChange('gstNumber', e.target.value)}
-                  placeholder={t('gstPlaceholder')}
+                  placeholder={
+                    formData.country === 'BD' ? t('vatBinPlaceholder') : t('gstPlaceholder')
+                  }
                 />
               </div>
 

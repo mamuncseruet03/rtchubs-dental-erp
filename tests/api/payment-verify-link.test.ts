@@ -15,6 +15,11 @@ vi.mock('@/lib/payment-gateways', () => ({
   getGateway: vi.fn(),
 }))
 
+// No Bangla QR set up: a link still needs an enabled gateway.
+vi.mock('@/lib/bangla-qr/settings', () => ({
+  getBanglaQrMerchant: vi.fn().mockResolvedValue(null),
+}))
+
 // ── Imports (after mocks) ────────────────────────────────────────────────────
 
 import { POST as verifyPOST } from '@/app/api/payments/verify/route'
