@@ -7,6 +7,7 @@ import '../../core/json.dart';
 import '../../core/patient_auth.dart';
 import '../../core/widgets.dart';
 import 'patient_home_screen.dart';
+import 'patient_notifications.dart';
 import 'patient_providers.dart';
 
 class PatientAppointmentsScreen extends ConsumerWidget {
@@ -19,6 +20,7 @@ class PatientAppointmentsScreen extends ConsumerWidget {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('My visits'),
+          actions: const [NotificationBell()],
           bottom: const TabBar(
             tabs: [
               Tab(text: 'Upcoming'),
@@ -139,18 +141,35 @@ class _List extends ConsumerWidget {
                                       right: 8,
                                       bottom: 6,
                                     ),
-                                    child: TextButton.icon(
-                                      onPressed: () => _cancel(context, ref, a),
-                                      icon: const Icon(
-                                        Icons.cancel_outlined,
-                                        size: 18,
-                                      ),
-                                      label: const Text('Cancel'),
-                                      style: TextButton.styleFrom(
-                                        foregroundColor: Theme.of(context)
-                                            .colorScheme
-                                            .error,
-                                      ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        TextButton.icon(
+                                          onPressed: () => context.go(
+                                            '/p/appointments/book',
+                                            extra: a,
+                                          ),
+                                          icon: const Icon(
+                                            Icons.edit_calendar_outlined,
+                                            size: 18,
+                                          ),
+                                          label: const Text('Reschedule'),
+                                        ),
+                                        TextButton.icon(
+                                          onPressed: () =>
+                                              _cancel(context, ref, a),
+                                          icon: const Icon(
+                                            Icons.cancel_outlined,
+                                            size: 18,
+                                          ),
+                                          label: const Text('Cancel'),
+                                          style: TextButton.styleFrom(
+                                            foregroundColor: Theme.of(context)
+                                                .colorScheme
+                                                .error,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ),
@@ -171,7 +190,10 @@ class _List extends ConsumerWidget {
 
 /// Book a visit: pick a doctor, a day, then a free time slot.
 class PatientBookScreen extends ConsumerStatefulWidget {
-  const PatientBookScreen({super.key});
+  const PatientBookScreen({super.key, this.reschedule});
+
+  /// When set, an existing visit is moved instead of a new one booked.
+  final Json? reschedule;
   @override
   ConsumerState<PatientBookScreen> createState() => _PatientBookScreenState();
 }
@@ -183,6 +205,14 @@ class _PatientBookScreenState extends ConsumerState<PatientBookScreen> {
   String _type = 'CONSULTATION';
   final _reason = TextEditingController();
   bool _busy = false;
+
+  bool get _resched => widget.reschedule != null;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_resched) _doctorId = widget.reschedule!.sn('doctorId');
+  }
 
   static const _types = {
     'CONSULTATION': 'Consultation',
@@ -202,6 +232,13 @@ class _PatientBookScreenState extends ConsumerState<PatientBookScreen> {
     if (_doctorId == null || _time == null) return;
     setState(() => _busy = true);
     final ok = await runAction(context, () async {
+      if (_resched) {
+        await ref.read(patientApiProvider).patch(
+          '/api/patient-portal/appointments/${widget.reschedule!.s('id')}',
+          {'action': 'reschedule', 'date': Fmt.apiDate(_date), 'time': _time},
+        );
+        return;
+      }
       await ref.read(patientApiProvider).post(
         '/api/patient-portal/appointments',
         {
@@ -213,12 +250,13 @@ class _PatientBookScreenState extends ConsumerState<PatientBookScreen> {
             'chiefComplaint': _reason.text.trim(),
         },
       );
-    }, success: 'Visit booked');
+    }, success: _resched ? 'Visit moved' : 'Visit booked');
     if (!mounted) return;
     setState(() => _busy = false);
     if (ok) {
       ref.invalidate(patientAppointmentsProvider('upcoming'));
       ref.invalidate(patientDashboardProvider);
+      ref.invalidate(patientNotificationsProvider);
       context.go('/p/appointments');
     }
   }
@@ -235,7 +273,7 @@ class _PatientBookScreenState extends ConsumerState<PatientBookScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Book a visit'),
+        title: Text(_resched ? 'Reschedule visit' : 'Book a visit'),
         leading: BackButton(onPressed: () => context.go('/p/appointments')),
       ),
       body: ListView(
@@ -246,40 +284,45 @@ class _PatientBookScreenState extends ConsumerState<PatientBookScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const SectionTitle('1. Choose a doctor'),
-                AsyncBody(
-                  value: doctors,
-                  onRetry: () => ref.invalidate(patientDoctorsProvider),
-                  data: (list) => list.isEmpty
-                      ? const CardBox(
-                          child: Text('No doctors are available for booking.'),
-                        )
-                      : Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            for (final d in list)
-                              ChoiceChip(
-                                avatar: const Icon(
-                                  Icons.medical_services_outlined,
-                                  size: 18,
+                if (!_resched) const SectionTitle('1. Choose a doctor'),
+                if (!_resched)
+                  AsyncBody(
+                    value: doctors,
+                    onRetry: () => ref.invalidate(patientDoctorsProvider),
+                    data: (list) => list.isEmpty
+                        ? const CardBox(
+                            child: Text(
+                              'No doctors are available for booking.',
+                            ),
+                          )
+                        : Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              for (final d in list)
+                                ChoiceChip(
+                                  avatar: const Icon(
+                                    Icons.medical_services_outlined,
+                                    size: 18,
+                                  ),
+                                  label: Text(
+                                    personName(d, doctor: true) +
+                                        (d.sn('specialization') != null
+                                            ? ' · ${d.s('specialization')}'
+                                            : ''),
+                                  ),
+                                  selected: _doctorId == d.s('id'),
+                                  onSelected: (_) => setState(() {
+                                    _doctorId = d.s('id');
+                                    _time = null;
+                                  }),
                                 ),
-                                label: Text(
-                                  personName(d, doctor: true) +
-                                      (d.sn('specialization') != null
-                                          ? ' · ${d.s('specialization')}'
-                                          : ''),
-                                ),
-                                selected: _doctorId == d.s('id'),
-                                onSelected: (_) => setState(() {
-                                  _doctorId = d.s('id');
-                                  _time = null;
-                                }),
-                              ),
-                          ],
-                        ),
+                            ],
+                          ),
+                  ),
+                SectionTitle(
+                  _resched ? '1. Choose a new day' : '2. Choose a day',
                 ),
-                const SectionTitle('2. Choose a day'),
                 SizedBox(
                   height: 78,
                   child: ListView.separated(
@@ -352,7 +395,9 @@ class _PatientBookScreenState extends ConsumerState<PatientBookScreen> {
                     },
                   ),
                 ),
-                const SectionTitle('3. Choose a time'),
+                SectionTitle(
+                  _resched ? '2. Choose a new time' : '3. Choose a time',
+                ),
                 if (_doctorId == null)
                   const CardBox(
                     child: Text('Pick a doctor first to see free times.'),
@@ -363,25 +408,29 @@ class _PatientBookScreenState extends ConsumerState<PatientBookScreen> {
                     selected: _time,
                     onPick: (t) => setState(() => _time = t),
                   ),
-                const SectionTitle('4. Details'),
-                DropdownButtonFormField<String>(
-                  initialValue: _type,
-                  decoration: const InputDecoration(labelText: 'Type of visit'),
-                  items: [
-                    for (final e in _types.entries)
-                      DropdownMenuItem(value: e.key, child: Text(e.value)),
-                  ],
-                  onChanged: (v) => setState(() => _type = v ?? _type),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _reason,
-                  maxLines: 2,
-                  decoration: const InputDecoration(
-                    labelText: 'Reason (optional)',
-                    hintText: 'For example tooth pain',
+                if (!_resched) const SectionTitle('4. Details'),
+                if (!_resched)
+                  DropdownButtonFormField<String>(
+                    initialValue: _type,
+                    decoration: const InputDecoration(
+                      labelText: 'Type of visit',
+                    ),
+                    items: [
+                      for (final e in _types.entries)
+                        DropdownMenuItem(value: e.key, child: Text(e.value)),
+                    ],
+                    onChanged: (v) => setState(() => _type = v ?? _type),
                   ),
-                ),
+                if (!_resched) const SizedBox(height: 12),
+                if (!_resched)
+                  TextField(
+                    controller: _reason,
+                    maxLines: 2,
+                    decoration: const InputDecoration(
+                      labelText: 'Reason (optional)',
+                      hintText: 'For example tooth pain',
+                    ),
+                  ),
                 const SizedBox(height: 20),
                 FilledButton.icon(
                   onPressed: (_busy || _doctorId == null || _time == null)
@@ -397,7 +446,7 @@ class _PatientBookScreenState extends ConsumerState<PatientBookScreen> {
                   label: Text(
                     _time == null
                         ? 'Pick a time'
-                        : 'Confirm for ${Fmt.hhmm(_time)}',
+                        : '${_resched ? 'Move to' : 'Confirm for'} ${Fmt.hhmm(_time)}',
                   ),
                 ),
               ],

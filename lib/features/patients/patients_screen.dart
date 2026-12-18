@@ -30,21 +30,31 @@ class _PatientsScreenState extends ConsumerState<PatientsScreen> {
         label: const Text('New patient'),
       ),
       body: MaxWidth(
-        child: Column(children: [
-          SearchBox(hint: 'Search name, phone, patient ID', onChanged: (v) => setState(() => _q = v)),
-          Expanded(
-            child: PagedList(
-              key: ValueKey('$_q#$_version'),
-              emptyIcon: Icons.people_outline,
-              emptyText: _q.isEmpty ? 'No patients yet' : 'No patients match "$_q"',
-              fetch: (page) async {
-                final r = await api.get('/api/patients', query: {'page': page, 'limit': 20, 'search': _q});
-                return (listFrom(r, ['patients']), totalPagesFrom(r));
-              },
-              itemBuilder: (c, p) => PatientTile(p: p),
+        child: Column(
+          children: [
+            SearchBox(
+              hint: 'Search name, phone, patient ID',
+              onChanged: (v) => setState(() => _q = v),
             ),
-          ),
-        ]),
+            Expanded(
+              child: PagedList(
+                key: ValueKey('$_q#$_version'),
+                emptyIcon: Icons.people_outline,
+                emptyText: _q.isEmpty
+                    ? 'No patients yet'
+                    : 'No patients match "$_q"',
+                fetch: (page) async {
+                  final r = await api.get(
+                    '/api/patients',
+                    query: {'page': page, 'limit': 20, 'search': _q},
+                  );
+                  return (listFrom(r, ['patients']), totalPagesFrom(r));
+                },
+                itemBuilder: (c, p) => PatientTile(p: p),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -63,7 +73,11 @@ class PatientTile extends StatelessWidget {
       if (p.sn('gender') != null) humanize(p.s('gender')),
     ].join(' · ');
     return ListTile(
-      leading: CircleAvatar(child: Text(name.isNotEmpty ? name.characters.first.toUpperCase() : '?')),
+      leading: CircleAvatar(
+        child: Text(
+          name.isNotEmpty ? name.characters.first.toUpperCase() : '?',
+        ),
+      ),
       title: Text(name),
       subtitle: Text('$meta\n${p.s('phone')}'),
       isThreeLine: true,

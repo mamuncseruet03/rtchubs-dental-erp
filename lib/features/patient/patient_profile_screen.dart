@@ -1,10 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/env.dart';
 import '../../core/json.dart';
 import '../../core/patient_auth.dart';
 import '../../core/widgets.dart';
+import 'patient_notifications.dart';
 import 'patient_providers.dart';
 
 class PatientProfileScreen extends ConsumerWidget {
@@ -25,7 +27,10 @@ class PatientProfileScreen extends ConsumerWidget {
           ].where((e) => e.isNotEmpty).join(', ');
 
     return Scaffold(
-      appBar: AppBar(title: const Text('My profile')),
+      appBar: AppBar(
+        title: const Text('My profile'),
+        actions: const [NotificationBell()],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -75,6 +80,17 @@ class PatientProfileScreen extends ConsumerWidget {
                       InfoRow('Phone', s.phone),
                       InfoRow('Email', s.email),
                     ],
+                  ),
+                ),
+                const SectionTitle('Forms'),
+                CardBox(
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.assignment_outlined),
+                    title: const Text('My forms'),
+                    subtitle: const Text('Fill and review clinic forms'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.go('/p/forms'),
                   ),
                 ),
                 if (clinic != null) ...[

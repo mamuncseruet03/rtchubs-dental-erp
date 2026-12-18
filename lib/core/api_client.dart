@@ -20,21 +20,25 @@ class ApiException implements Exception {
 /// errors (`{ error: "..." }`) into [ApiException]s.
 class ApiClient {
   ApiClient({required this.tokenProvider, required this.onUnauthorized}) {
-    _dio = Dio(BaseOptions(
-      connectTimeout: const Duration(seconds: 30),
-      receiveTimeout: const Duration(seconds: 120),
-      contentType: 'application/json',
-      responseType: ResponseType.json,
-    ));
-    _dio.interceptors.add(InterceptorsWrapper(
-      onRequest: (options, handler) {
-        options.baseUrl = Env.baseUrl;
-        options.headers['X-Client'] = 'mobile';
-        final token = tokenProvider();
-        if (token != null) options.headers['Authorization'] = 'Bearer $token';
-        handler.next(options);
-      },
-    ));
+    _dio = Dio(
+      BaseOptions(
+        connectTimeout: const Duration(seconds: 30),
+        receiveTimeout: const Duration(seconds: 120),
+        contentType: 'application/json',
+        responseType: ResponseType.json,
+      ),
+    );
+    _dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          options.baseUrl = Env.baseUrl;
+          options.headers['X-Client'] = 'mobile';
+          final token = tokenProvider();
+          if (token != null) options.headers['Authorization'] = 'Bearer $token';
+          handler.next(options);
+        },
+      ),
+    );
   }
 
   final String? Function() tokenProvider;
@@ -46,6 +50,14 @@ class ApiClient {
 
   Future<dynamic> post(String path, [Object? body]) =>
       _send(() => _dio.post(path, data: body ?? {}));
+
+  Future<dynamic> upload(String path, FormData form) => _send(
+    () => _dio.post(
+      path,
+      data: form,
+      options: Options(contentType: 'multipart/form-data'),
+    ),
+  );
 
   Future<dynamic> put(String path, [Object? body]) =>
       _send(() => _dio.put(path, data: body ?? {}));
@@ -82,7 +94,8 @@ class ApiClient {
         message = data['message'].toString();
       } else if (e.type == DioExceptionType.connectionError ||
           e.type == DioExceptionType.connectionTimeout) {
-        message = 'Cannot reach the server at ${Env.baseUrl}. Check that it is running and on the same network.';
+        message =
+            'Cannot reach the server at ${Env.baseUrl}. Check that it is running and on the same network.';
       } else if (e.type == DioExceptionType.receiveTimeout) {
         message = 'The server took too long to answer. Try again.';
       } else {

@@ -8,9 +8,19 @@ import '../../core/json.dart';
 import '../../core/widgets.dart';
 import 'patient_detail_screen.dart';
 
-const _bloodGroups = ['A_POSITIVE', 'A_NEGATIVE', 'B_POSITIVE', 'B_NEGATIVE', 'AB_POSITIVE', 'AB_NEGATIVE', 'O_POSITIVE', 'O_NEGATIVE'];
+const _bloodGroups = [
+  'A_POSITIVE',
+  'A_NEGATIVE',
+  'B_POSITIVE',
+  'B_NEGATIVE',
+  'AB_POSITIVE',
+  'AB_NEGATIVE',
+  'O_POSITIVE',
+  'O_NEGATIVE',
+];
 
-String bloodLabel(String v) => v.replaceAll('_POSITIVE', '+').replaceAll('_NEGATIVE', '-');
+String bloodLabel(String v) =>
+    v.replaceAll('_POSITIVE', '+').replaceAll('_NEGATIVE', '-');
 
 /// Create (no id) or edit (id) a patient.
 class PatientFormScreen extends ConsumerStatefulWidget {
@@ -25,9 +35,24 @@ class _PatientFormScreenState extends ConsumerState<PatientFormScreen> {
   final _form = GlobalKey<FormState>();
   final _c = <String, TextEditingController>{
     for (final k in [
-      'firstName', 'lastName', 'phone', 'alternatePhone', 'email', 'age', 'address', 'city', 'state', 'pincode',
-      'occupation', 'referredBy', 'emergencyContactName', 'emergencyContactPhone', 'emergencyContactRelation',
-      'drugAllergies', 'currentMedications', 'otherConditions',
+      'firstName',
+      'lastName',
+      'phone',
+      'alternatePhone',
+      'email',
+      'age',
+      'address',
+      'city',
+      'state',
+      'pincode',
+      'occupation',
+      'referredBy',
+      'emergencyContactName',
+      'emergencyContactPhone',
+      'emergencyContactRelation',
+      'drugAllergies',
+      'currentMedications',
+      'otherConditions',
     ])
       k: TextEditingController(),
   };
@@ -96,8 +121,20 @@ class _PatientFormScreenState extends ConsumerState<PatientFormScreen> {
     setState(() => _busy = true);
     final body = <String, dynamic>{
       for (final k in [
-        'firstName', 'lastName', 'phone', 'alternatePhone', 'email', 'address', 'city', 'state', 'pincode',
-        'occupation', 'referredBy', 'emergencyContactName', 'emergencyContactPhone', 'emergencyContactRelation',
+        'firstName',
+        'lastName',
+        'phone',
+        'alternatePhone',
+        'email',
+        'address',
+        'city',
+        'state',
+        'pincode',
+        'occupation',
+        'referredBy',
+        'emergencyContactName',
+        'emergencyContactPhone',
+        'emergencyContactRelation',
       ])
         k: _t(k),
       'age': int.tryParse(_c['age']!.text.trim()),
@@ -134,7 +171,13 @@ class _PatientFormScreenState extends ConsumerState<PatientFormScreen> {
     }
   }
 
-  Widget _field(String k, String label, {TextInputType? type, bool required = false, int lines = 1}) {
+  Widget _field(
+    String k,
+    String label, {
+    TextInputType? type,
+    bool required = false,
+    int lines = 1,
+  }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: TextFormField(
@@ -142,7 +185,9 @@ class _PatientFormScreenState extends ConsumerState<PatientFormScreen> {
         keyboardType: type,
         maxLines: lines,
         decoration: InputDecoration(labelText: required ? '$label *' : label),
-        validator: required ? (v) => (v == null || v.trim().isEmpty) ? 'Required' : null : null,
+        validator: required
+            ? (v) => (v == null || v.trim().isEmpty) ? 'Required' : null
+            : null,
       ),
     );
   }
@@ -155,108 +200,208 @@ class _PatientFormScreenState extends ConsumerState<PatientFormScreen> {
           ? const Center(child: CircularProgressIndicator())
           : Form(
               key: _form,
-              child: ListView(padding: const EdgeInsets.all(16), children: [
-                MaxWidth(
-                  width: 640,
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    const SectionTitle('Basic details'),
-                    Row(children: [
-                      Expanded(child: _field('firstName', 'First name', required: true)),
-                      const SizedBox(width: 12),
-                      Expanded(child: _field('lastName', 'Last name', required: true)),
-                    ]),
-                    _field('phone', 'Phone', type: TextInputType.phone, required: true),
-                    Row(children: [
-                      Expanded(child: _field('age', 'Age', type: TextInputType.number)),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: DropdownButtonFormField<String>(
-                            initialValue: _gender,
-                            decoration: const InputDecoration(labelText: 'Gender'),
-                            items: [for (final g in ['MALE', 'FEMALE', 'OTHER']) DropdownMenuItem(value: g, child: Text(humanize(g)))],
-                            onChanged: (v) => setState(() => _gender = v),
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  MaxWidth(
+                    width: 640,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const SectionTitle('Basic details'),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _field(
+                                'firstName',
+                                'First name',
+                                required: true,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: _field(
+                                'lastName',
+                                'Last name',
+                                required: true,
+                              ),
+                            ),
+                          ],
+                        ),
+                        _field(
+                          'phone',
+                          'Phone',
+                          type: TextInputType.phone,
+                          required: true,
+                        ),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _field(
+                                'age',
+                                'Age',
+                                type: TextInputType.number,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.only(bottom: 12),
+                                child: DropdownButtonFormField<String>(
+                                  initialValue: _gender,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Gender',
+                                  ),
+                                  items: [
+                                    for (final g in ['MALE', 'FEMALE', 'OTHER'])
+                                      DropdownMenuItem(
+                                        value: g,
+                                        child: Text(humanize(g)),
+                                      ),
+                                  ],
+                                  onChanged: (v) => setState(() => _gender = v),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.only(bottom: 12),
+                                child: DropdownButtonFormField<String>(
+                                  initialValue: _blood,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Blood group',
+                                  ),
+                                  items: [
+                                    for (final b in _bloodGroups)
+                                      DropdownMenuItem(
+                                        value: b,
+                                        child: Text(bloodLabel(b)),
+                                      ),
+                                  ],
+                                  onChanged: (v) => setState(() => _blood = v),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.only(bottom: 12),
+                                child: OutlinedButton.icon(
+                                  style: OutlinedButton.styleFrom(
+                                    minimumSize: const Size.fromHeight(44),
+                                  ),
+                                  icon: const Icon(
+                                    Icons.cake_outlined,
+                                    size: 18,
+                                  ),
+                                  label: Text(
+                                    _dob == null
+                                        ? 'Date of birth'
+                                        : Fmt.date(_dob),
+                                  ),
+                                  onPressed: () async {
+                                    final d = await showDatePicker(
+                                      context: context,
+                                      initialDate: _dob ?? DateTime(1990),
+                                      firstDate: DateTime(1900),
+                                      lastDate: DateTime.now(),
+                                    );
+                                    if (d != null) setState(() => _dob = d);
+                                  },
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SectionTitle('Contact'),
+                        _field(
+                          'email',
+                          'Email',
+                          type: TextInputType.emailAddress,
+                        ),
+                        _field(
+                          'alternatePhone',
+                          'Alternate phone',
+                          type: TextInputType.phone,
+                        ),
+                        _field('address', 'Address', lines: 2),
+                        Row(
+                          children: [
+                            Expanded(child: _field('city', 'City')),
+                            const SizedBox(width: 12),
+                            Expanded(child: _field('state', 'State')),
+                            const SizedBox(width: 12),
+                            Expanded(child: _field('pincode', 'Postcode')),
+                          ],
+                        ),
+                        _field('occupation', 'Occupation'),
+                        _field('referredBy', 'Referred by'),
+                        const SectionTitle('Emergency contact'),
+                        _field('emergencyContactName', 'Name'),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _field(
+                                'emergencyContactPhone',
+                                'Phone',
+                                type: TextInputType.phone,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: _field(
+                                'emergencyContactRelation',
+                                'Relation',
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SectionTitle('Medical history'),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            for (final e in _flags.entries)
+                              FilterChip(
+                                label: Text(
+                                  humanize(
+                                    e.key
+                                        .replaceFirst(RegExp(r'^(has|is)'), '')
+                                        .replaceAllMapped(
+                                          RegExp(r'([a-z])([A-Z])'),
+                                          (m) => '${m[1]} ${m[2]}',
+                                        ),
+                                  ),
+                                ),
+                                selected: e.value,
+                                onSelected: (v) =>
+                                    setState(() => _flags[e.key] = v),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        _field('drugAllergies', 'Drug allergies'),
+                        _field('currentMedications', 'Current medications'),
+                        _field('otherConditions', 'Other conditions', lines: 2),
+                        const SizedBox(height: 8),
+                        FilledButton(
+                          onPressed: _busy ? null : _save,
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size.fromHeight(48),
+                          ),
+                          child: Text(
+                            _editing ? 'Save changes' : 'Add patient',
                           ),
                         ),
-                      ),
-                    ]),
-                    Row(children: [
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: DropdownButtonFormField<String>(
-                            initialValue: _blood,
-                            decoration: const InputDecoration(labelText: 'Blood group'),
-                            items: [for (final b in _bloodGroups) DropdownMenuItem(value: b, child: Text(bloodLabel(b)))],
-                            onChanged: (v) => setState(() => _blood = v),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: OutlinedButton.icon(
-                            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
-                            icon: const Icon(Icons.cake_outlined, size: 18),
-                            label: Text(_dob == null ? 'Date of birth' : Fmt.date(_dob)),
-                            onPressed: () async {
-                              final d = await showDatePicker(
-                                context: context,
-                                initialDate: _dob ?? DateTime(1990),
-                                firstDate: DateTime(1900),
-                                lastDate: DateTime.now(),
-                              );
-                              if (d != null) setState(() => _dob = d);
-                            },
-                          ),
-                        ),
-                      ),
-                    ]),
-                    const SectionTitle('Contact'),
-                    _field('email', 'Email', type: TextInputType.emailAddress),
-                    _field('alternatePhone', 'Alternate phone', type: TextInputType.phone),
-                    _field('address', 'Address', lines: 2),
-                    Row(children: [
-                      Expanded(child: _field('city', 'City')),
-                      const SizedBox(width: 12),
-                      Expanded(child: _field('state', 'State')),
-                      const SizedBox(width: 12),
-                      Expanded(child: _field('pincode', 'Postcode')),
-                    ]),
-                    _field('occupation', 'Occupation'),
-                    _field('referredBy', 'Referred by'),
-                    const SectionTitle('Emergency contact'),
-                    _field('emergencyContactName', 'Name'),
-                    Row(children: [
-                      Expanded(child: _field('emergencyContactPhone', 'Phone', type: TextInputType.phone)),
-                      const SizedBox(width: 12),
-                      Expanded(child: _field('emergencyContactRelation', 'Relation')),
-                    ]),
-                    const SectionTitle('Medical history'),
-                    Wrap(spacing: 6, runSpacing: 6, children: [
-                      for (final e in _flags.entries)
-                        FilterChip(
-                          label: Text(humanize(e.key.replaceFirst(RegExp(r'^(has|is)'), '').replaceAllMapped(
-                              RegExp(r'([a-z])([A-Z])'), (m) => '${m[1]} ${m[2]}'))),
-                          selected: e.value,
-                          onSelected: (v) => setState(() => _flags[e.key] = v),
-                        ),
-                    ]),
-                    const SizedBox(height: 12),
-                    _field('drugAllergies', 'Drug allergies'),
-                    _field('currentMedications', 'Current medications'),
-                    _field('otherConditions', 'Other conditions', lines: 2),
-                    const SizedBox(height: 8),
-                    FilledButton(
-                      onPressed: _busy ? null : _save,
-                      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-                      child: Text(_editing ? 'Save changes' : 'Add patient'),
+                      ],
                     ),
-                  ]),
-                ),
-              ]),
+                  ),
+                ],
+              ),
             ),
     );
   }

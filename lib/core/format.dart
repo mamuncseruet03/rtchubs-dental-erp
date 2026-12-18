@@ -11,20 +11,30 @@ class Fmt {
     final n = toNum(v) ?? 0;
     final digits = n % 1 == 0 ? 0 : 2;
     // The web build's bundled font has no taka/rupee glyph; spell those out there.
-    final webSymbol = kIsWeb ? const {'BDT': 'Tk ', 'INR': 'Rs '}[currency] : null;
+    final webSymbol = kIsWeb
+        ? const {'BDT': 'Tk ', 'INR': 'Rs '}[currency]
+        : null;
     final f = webSymbol != null
-        ? NumberFormat.currency(name: currency, symbol: webSymbol, decimalDigits: digits)
+        ? NumberFormat.currency(
+            name: currency,
+            symbol: webSymbol,
+            decimalDigits: digits,
+          )
         : NumberFormat.simpleCurrency(name: currency, decimalDigits: digits);
     return f.format(n);
   }
 
-  static String date(DateTime? d) => d == null ? '-' : DateFormat('d MMM yyyy').format(d);
+  static String date(DateTime? d) =>
+      d == null ? '-' : DateFormat('d MMM yyyy').format(d);
 
-  static String dateShort(DateTime? d) => d == null ? '-' : DateFormat('d MMM').format(d);
+  static String dateShort(DateTime? d) =>
+      d == null ? '-' : DateFormat('d MMM').format(d);
 
-  static String dateTime(DateTime? d) => d == null ? '-' : DateFormat('d MMM yyyy, h:mm a').format(d);
+  static String dateTime(DateTime? d) =>
+      d == null ? '-' : DateFormat('d MMM yyyy, h:mm a').format(d);
 
-  static String time(DateTime? d) => d == null ? '-' : DateFormat('h:mm a').format(d);
+  static String time(DateTime? d) =>
+      d == null ? '-' : DateFormat('h:mm a').format(d);
 
   /// "14:30" → "2:30 PM"
   static String hhmm(String? v) {

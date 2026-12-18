@@ -79,5 +79,9 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Take a photo of your teeth to send to the clinic.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Choose a photo to send to the clinic.</string>
 </dict>
 </plist>

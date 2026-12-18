@@ -21,7 +21,9 @@ import 'features/more/notifications_screen.dart';
 import 'features/more/search_screen.dart';
 import 'features/patient/patient_appointments_screen.dart';
 import 'features/patient/patient_bills_screen.dart';
+import 'features/patient/patient_forms_screen.dart';
 import 'features/patient/patient_home_screen.dart';
+import 'features/patient/patient_notifications.dart';
 import 'features/patient/patient_profile_screen.dart';
 import 'features/patient/patient_records_screen.dart';
 import 'features/patient/patient_shell.dart';
@@ -100,7 +102,9 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: 'book',
-                builder: (_, _) => const PatientBookScreen(),
+                builder: (_, s) => PatientBookScreen(
+                  reschedule: s.extra as Map<String, dynamic>?,
+                ),
               ),
             ],
           ),
@@ -125,6 +129,21 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/p/records',
             builder: (_, _) => const PatientRecordsScreen(),
+          ),
+          GoRoute(
+            path: '/p/notifications',
+            builder: (_, _) => const PatientNotificationsScreen(),
+          ),
+          GoRoute(
+            path: '/p/forms',
+            builder: (_, _) => const PatientFormsScreen(),
+            routes: [
+              GoRoute(
+                path: ':id',
+                builder: (_, s) =>
+                    PatientFormFillScreen(id: s.pathParameters['id']!),
+              ),
+            ],
           ),
           GoRoute(
             path: '/p/profile',

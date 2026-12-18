@@ -1,9 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:dio/dio.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
 import '../../core/json.dart';
+import '../../core/patient_auth.dart';
 import '../../core/widgets.dart';
+import 'patient_notifications.dart';
 import 'patient_providers.dart';
 
 /// Prescriptions, treatment history and documents in one place.
@@ -17,6 +21,7 @@ class PatientRecordsScreen extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('My records'),
+          actions: const [NotificationBell()],
           bottom: const TabBar(
             tabs: [
               Tab(text: 'Prescriptions'),
@@ -25,8 +30,79 @@ class PatientRecordsScreen extends StatelessWidget {
             ],
           ),
         ),
+        floatingActionButton: const _UploadPhotoButton(),
         body: const TabBarView(
           children: [_Prescriptions(), _Treatments(), _Documents()],
+        ),
+      ),
+    );
+  }
+}
+
+class _UploadPhotoButton extends ConsumerWidget {
+  const _UploadPhotoButton();
+
+  Future<void> _pick(
+    BuildContext context,
+    WidgetRef ref,
+    ImageSource src,
+  ) async {
+    final x = await ImagePicker().pickImage(
+      source: src,
+      maxWidth: 2000,
+      imageQuality: 85,
+    );
+    if (x == null || !context.mounted) return;
+    final ok = await runAction(context, () async {
+      final form = FormData.fromMap({
+        'file': await MultipartFile.fromFile(
+          x.path,
+          filename: x.name,
+          contentType: DioMediaType(
+            'image',
+            x.name.toLowerCase().endsWith('png') ? 'png' : 'jpeg',
+          ),
+        ),
+        'category': 'other',
+        'description': 'Photo sent from the patient app',
+      });
+      await ref
+          .read(patientApiProvider)
+          .upload('/api/patient-portal/upload-photo', form);
+    }, success: 'Photo sent to the clinic');
+    if (ok) ref.invalidate(patientRecordsProvider('documents'));
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return FloatingActionButton.extended(
+      icon: const Icon(Icons.add_a_photo_outlined),
+      label: const Text('Send photo'),
+      onPressed: () => showModalBottomSheet<void>(
+        useRootNavigator: true,
+        context: context,
+        builder: (c) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.photo_camera_outlined),
+                title: const Text('Take a photo'),
+                onTap: () {
+                  Navigator.pop(c);
+                  _pick(context, ref, ImageSource.camera);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_library_outlined),
+                title: const Text('Choose from library'),
+                onTap: () {
+                  Navigator.pop(c);
+                  _pick(context, ref, ImageSource.gallery);
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );

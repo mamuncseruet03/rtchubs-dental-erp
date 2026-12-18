@@ -9,6 +9,7 @@ import '../../core/json.dart';
 import '../../core/patient_auth.dart';
 import '../../core/widgets.dart';
 import '../billing/invoice_pdf_screen.dart';
+import 'patient_notifications.dart';
 import 'patient_providers.dart';
 
 class PatientBillsScreen extends ConsumerWidget {
@@ -23,7 +24,10 @@ class PatientBillsScreen extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('My bills')),
+      appBar: AppBar(
+        title: const Text('My bills'),
+        actions: const [NotificationBell()],
+      ),
       body: RefreshIndicator(
         onRefresh: reload,
         child: AsyncBody(

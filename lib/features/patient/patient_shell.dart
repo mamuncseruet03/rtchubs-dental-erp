@@ -35,6 +35,8 @@ class PatientShell extends ConsumerWidget {
     for (var i = 1; i < _dests.length; i++) {
       if (location.startsWith(_dests[i].path)) index = i;
     }
+    // Forms live under Profile.
+    if (location.startsWith('/p/forms')) index = 4;
     void go(int i) => context.go(_dests[i].path);
     final wide = MediaQuery.of(context).size.width >= 840;
 

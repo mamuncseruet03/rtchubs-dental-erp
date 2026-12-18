@@ -20,7 +20,8 @@ extension JsonRead on Map<String, dynamic> {
 
   num n(String key, [num fallback = 0]) => toNum(this[key]) ?? fallback;
 
-  int i(String key, [int fallback = 0]) => (toNum(this[key]) ?? fallback).toInt();
+  int i(String key, [int fallback = 0]) =>
+      (toNum(this[key]) ?? fallback).toInt();
 
   bool b(String key, [bool fallback = false]) {
     final v = this[key];
@@ -63,7 +64,10 @@ Map<String, dynamic> asMap(dynamic v) {
 }
 
 /// Finds the list in a list response, whatever key the endpoint used.
-List<Map<String, dynamic>> listFrom(dynamic res, [List<String> keys = const []]) {
+List<Map<String, dynamic>> listFrom(
+  dynamic res, [
+  List<String> keys = const [],
+]) {
   if (res is List) return asMapList(res);
   final map = asMap(res);
   for (final k in [...keys, 'data', 'items']) {

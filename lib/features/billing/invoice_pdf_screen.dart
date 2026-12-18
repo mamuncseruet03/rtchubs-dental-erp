@@ -26,7 +26,11 @@ class InvoicePdfScreen extends ConsumerWidget {
     final inv = invoice.value;
     final c = clinic.value;
     if (inv != null && c != null) {
-      return InvoicePdfView(key: ValueKey('${inv.s('id')}-${inv.s('updatedAt')}'), invoice: inv, clinic: c);
+      return InvoicePdfView(
+        key: ValueKey('${inv.s('id')}-${inv.s('updatedAt')}'),
+        invoice: inv,
+        clinic: c,
+      );
     }
 
     return Scaffold(
@@ -45,7 +49,12 @@ class InvoicePdfScreen extends ConsumerWidget {
 }
 
 class InvoicePdfView extends StatefulWidget {
-  const InvoicePdfView({super.key, required this.invoice, required this.clinic, this.onBack});
+  const InvoicePdfView({
+    super.key,
+    required this.invoice,
+    required this.clinic,
+    this.onBack,
+  });
   final Json invoice;
   final Json clinic;
 
@@ -58,7 +67,11 @@ class InvoicePdfView extends StatefulWidget {
 
 class InvoicePdfViewState extends State<InvoicePdfView> {
   // Built once and reused by the preview, the Print button and the Download button.
-  late final Future<Uint8List> _bytes = buildInvoicePdf(widget.invoice, widget.clinic, PdfPageFormat.a4);
+  late final Future<Uint8List> _bytes = buildInvoicePdf(
+    widget.invoice,
+    widget.clinic,
+    PdfPageFormat.a4,
+  );
   bool _busy = false;
 
   String get _fileName => '${widget.invoice.s('invoiceNo', 'invoice')}.pdf';
@@ -70,7 +83,8 @@ class InvoicePdfViewState extends State<InvoicePdfView> {
       // Web: saves the file through the browser. iOS/Android: opens the share sheet (Save to Files, AirDrop, …).
       await Printing.sharePdf(bytes: await _bytes, filename: _fileName);
     } catch (e) {
-      if (mounted) showSnack(context, 'Could not save the PDF: $e', error: true);
+      if (mounted)
+        showSnack(context, 'Could not save the PDF: $e', error: true);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -98,12 +112,20 @@ class InvoicePdfViewState extends State<InvoicePdfView> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Invoice PDF'),
-        leading: widget.onBack == null ? null : BackButton(onPressed: widget.onBack),
+        leading: widget.onBack == null
+            ? null
+            : BackButton(onPressed: widget.onBack),
         actions: [
           if (_busy)
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 12),
-              child: Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))),
+              child: Center(
+                child: SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              ),
             ),
           const SizedBox(width: 4),
         ],
@@ -120,9 +142,12 @@ class InvoicePdfViewState extends State<InvoicePdfView> {
               canChangeOrientation: false,
               canDebug: false,
               maxPageWidth: 700,
-              scrollViewDecoration: BoxDecoration(color: cs.surfaceContainerHighest),
+              scrollViewDecoration: BoxDecoration(
+                color: cs.surfaceContainerHighest,
+              ),
               loadingWidget: const CircularProgressIndicator(),
-              onError: (context, error) => ErrorView(message: 'Could not create the PDF: $error'),
+              onError: (context, error) =>
+                  ErrorView(message: 'Could not create the PDF: $error'),
             ),
           ),
           SafeArea(

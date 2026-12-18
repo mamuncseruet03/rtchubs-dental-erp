@@ -6,6 +6,7 @@ import '../../core/format.dart';
 import '../../core/json.dart';
 import '../../core/patient_auth.dart';
 import '../../core/widgets.dart';
+import 'patient_notifications.dart';
 import 'patient_providers.dart';
 
 class PatientHomeScreen extends ConsumerWidget {
@@ -25,6 +26,7 @@ class PatientHomeScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
+        actions: const [NotificationBell()],
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

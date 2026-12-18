@@ -10,21 +10,21 @@ import 'api_client.dart';
 enum Role { admin, doctor, receptionist, labTech, accountant }
 
 Role roleFrom(String? v) => switch (v) {
-      'ADMIN' => Role.admin,
-      'DOCTOR' => Role.doctor,
-      'RECEPTIONIST' => Role.receptionist,
-      'LAB_TECH' => Role.labTech,
-      'ACCOUNTANT' => Role.accountant,
-      _ => Role.receptionist,
-    };
+  'ADMIN' => Role.admin,
+  'DOCTOR' => Role.doctor,
+  'RECEPTIONIST' => Role.receptionist,
+  'LAB_TECH' => Role.labTech,
+  'ACCOUNTANT' => Role.accountant,
+  _ => Role.receptionist,
+};
 
 String roleLabel(Role r) => switch (r) {
-      Role.admin => 'Admin',
-      Role.doctor => 'Doctor',
-      Role.receptionist => 'Receptionist',
-      Role.labTech => 'Lab technician',
-      Role.accountant => 'Accountant',
-    };
+  Role.admin => 'Admin',
+  Role.doctor => 'Doctor',
+  Role.receptionist => 'Receptionist',
+  Role.labTech => 'Lab technician',
+  Role.accountant => 'Accountant',
+};
 
 /// App areas, gated by role the same way the web app gates them (proxy.ts).
 enum Area {
@@ -67,7 +67,9 @@ class Session {
     try {
       final parts = token.split('.');
       if (parts.length != 3) return false;
-      final payload = jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))));
+      final payload = jsonDecode(
+        utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))),
+      );
       final exp = payload['exp'];
       if (exp is! num) return false;
       return DateTime.now().millisecondsSinceEpoch ~/ 1000 >= exp;
@@ -82,7 +84,10 @@ class Session {
     if (raw == null) return null;
     try {
       final m = jsonDecode(raw) as Map<String, dynamic>;
-      return Session(token: m['token'] as String, user: Map<String, dynamic>.from(m['user'] as Map));
+      return Session(
+        token: m['token'] as String,
+        user: Map<String, dynamic>.from(m['user'] as Map),
+      );
     } catch (_) {
       return null;
     }
@@ -159,9 +164,15 @@ class AuthController extends Notifier<AuthState> {
 
   Future<void> login(String email, String password) async {
     final api = ref.read(apiProvider);
-    final res = await api.post('/api/auth/mobile-token', {'email': email.trim(), 'password': password});
+    final res = await api.post('/api/auth/mobile-token', {
+      'email': email.trim(),
+      'password': password,
+    });
     final map = Map<String, dynamic>.from(res as Map);
-    final session = Session(token: map['token'] as String, user: Map<String, dynamic>.from(map['user'] as Map));
+    final session = Session(
+      token: map['token'] as String,
+      user: Map<String, dynamic>.from(map['user'] as Map),
+    );
     await _store.write(session);
     state = AuthState(session: session, ready: true);
   }
@@ -174,7 +185,9 @@ class AuthController extends Notifier<AuthState> {
   Future<String?> lastEmail() => _store.lastEmail();
 }
 
-final authProvider = NotifierProvider<AuthController, AuthState>(AuthController.new);
+final authProvider = NotifierProvider<AuthController, AuthState>(
+  AuthController.new,
+);
 
 final apiProvider = Provider<ApiClient>((ref) {
   return ApiClient(

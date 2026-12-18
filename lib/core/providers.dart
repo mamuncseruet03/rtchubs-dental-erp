@@ -25,12 +25,16 @@ final doctorsProvider = FutureProvider<List<Json>>((ref) async {
 });
 
 final proceduresProvider = FutureProvider<List<Json>>((ref) async {
-  final r = await ref.read(apiProvider).get('/api/procedures', query: {'limit': 200});
+  final r = await ref
+      .read(apiProvider)
+      .get('/api/procedures', query: {'limit': 200});
   return listFrom(r, ['procedures']);
 });
 
 final medicationsProvider = FutureProvider<List<Json>>((ref) async {
-  final r = await ref.read(apiProvider).get('/api/medications', query: {'limit': 200});
+  final r = await ref
+      .read(apiProvider)
+      .get('/api/medications', query: {'limit': 200});
   return listFrom(r, ['medications']);
 });
 

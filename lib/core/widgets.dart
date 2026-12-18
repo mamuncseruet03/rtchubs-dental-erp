@@ -10,7 +10,12 @@ import 'theme.dart';
 
 /// Shows loading / error (with retry) / data for an AsyncValue.
 class AsyncBody<T> extends StatelessWidget {
-  const AsyncBody({super.key, required this.value, required this.data, this.onRetry});
+  const AsyncBody({
+    super.key,
+    required this.value,
+    required this.data,
+    this.onRetry,
+  });
   final AsyncValue<T> value;
   final Widget Function(T data) data;
   final VoidCallback? onRetry;
@@ -35,15 +40,25 @@ class ErrorView extends StatelessWidget {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.cloud_off, size: 48, color: Theme.of(context).colorScheme.error),
-          const SizedBox(height: 12),
-          Text(message, textAlign: TextAlign.center),
-          if (onRetry != null) ...[
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.cloud_off,
+              size: 48,
+              color: Theme.of(context).colorScheme.error,
+            ),
             const SizedBox(height: 12),
-            FilledButton.tonal(onPressed: onRetry, child: const Text('Try again')),
+            Text(message, textAlign: TextAlign.center),
+            if (onRetry != null) ...[
+              const SizedBox(height: 12),
+              FilledButton.tonal(
+                onPressed: onRetry,
+                child: const Text('Try again'),
+              ),
+            ],
           ],
-        ]),
+        ),
       ),
     );
   }
@@ -60,11 +75,18 @@ class EmptyState extends StatelessWidget {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: 48, color: cs.outline),
-          const SizedBox(height: 8),
-          Text(text, style: TextStyle(color: cs.outline), textAlign: TextAlign.center),
-        ]),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 48, color: cs.outline),
+            const SizedBox(height: 8),
+            Text(
+              text,
+              style: TextStyle(color: cs.outline),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -79,8 +101,14 @@ class StatusChip extends StatelessWidget {
     final c = statusColor(status, Theme.of(context).colorScheme);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(color: c.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
-      child: Text(humanize(status), style: TextStyle(color: c, fontSize: 12, fontWeight: FontWeight.w600)),
+      decoration: BoxDecoration(
+        color: c.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        humanize(status),
+        style: TextStyle(color: c, fontSize: 12, fontWeight: FontWeight.w600),
+      ),
     );
   }
 }
@@ -94,10 +122,18 @@ class SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
-      child: Row(children: [
-        Expanded(child: Text(text, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600))),
-        ?trailing,
-      ]),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              text,
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w600),
+            ),
+          ),
+          ?trailing,
+        ],
+      ),
     );
   }
 }
@@ -112,21 +148,35 @@ class InfoRow extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        SizedBox(width: 130, child: Text(label, style: TextStyle(color: cs.onSurfaceVariant))),
-        Expanded(child: Text((value == null || value!.isEmpty) ? '-' : value!)),
-      ]),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 130,
+            child: Text(label, style: TextStyle(color: cs.onSurfaceVariant)),
+          ),
+          Expanded(
+            child: Text((value == null || value!.isEmpty) ? '-' : value!),
+          ),
+        ],
+      ),
     );
   }
 }
 
 class CardBox extends StatelessWidget {
-  const CardBox({super.key, required this.child, this.padding = const EdgeInsets.all(16)});
+  const CardBox({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(16),
+  });
   final Widget child;
   final EdgeInsets padding;
 
   @override
-  Widget build(BuildContext context) => Card(child: Padding(padding: padding, child: child));
+  Widget build(BuildContext context) => Card(
+    child: Padding(padding: padding, child: child),
+  );
 }
 
 /// Centers content and caps its width on wide screens (web/tablet).
@@ -136,29 +186,44 @@ class MaxWidth extends StatelessWidget {
   final double width;
 
   @override
-  Widget build(BuildContext context) =>
-      Align(alignment: Alignment.topCenter, child: ConstrainedBox(constraints: BoxConstraints(maxWidth: width), child: child));
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.topCenter,
+    child: ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: width),
+      child: child,
+    ),
+  );
 }
 
 void showSnack(BuildContext context, String text, {bool error = false}) {
   final cs = Theme.of(context).colorScheme;
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(
-      content: Text(text),
-      backgroundColor: error ? cs.error : null,
-      behavior: SnackBarBehavior.floating,
-    ));
+    ..showSnackBar(
+      SnackBar(
+        content: Text(text),
+        backgroundColor: error ? cs.error : null,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
 }
 
-Future<bool> confirm(BuildContext context, String title, String body, {String ok = 'Confirm'}) async {
+Future<bool> confirm(
+  BuildContext context,
+  String title,
+  String body, {
+  String ok = 'Confirm',
+}) async {
   final r = await showDialog<bool>(
     context: context,
     builder: (c) => AlertDialog(
       title: Text(title),
       content: Text(body),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+        TextButton(
+          onPressed: () => Navigator.pop(c, false),
+          child: const Text('Cancel'),
+        ),
         FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(ok)),
       ],
     ),
@@ -167,7 +232,11 @@ Future<bool> confirm(BuildContext context, String title, String body, {String ok
 }
 
 /// Runs an API action, shows a snackbar for the result, returns success.
-Future<bool> runAction(BuildContext context, Future<void> Function() action, {String? success}) async {
+Future<bool> runAction(
+  BuildContext context,
+  Future<void> Function() action, {
+  String? success,
+}) async {
   try {
     await action();
     if (context.mounted && success != null) showSnack(context, success);
@@ -253,8 +322,10 @@ class PagedListState extends State<PagedList> {
 
   @override
   Widget build(BuildContext context) {
-    if (_items.isEmpty && _loading) return const Center(child: CircularProgressIndicator());
-    if (_items.isEmpty && _error != null) return ErrorView(message: _error!, onRetry: refresh);
+    if (_items.isEmpty && _loading)
+      return const Center(child: CircularProgressIndicator());
+    if (_items.isEmpty && _error != null)
+      return ErrorView(message: _error!, onRetry: refresh);
     return RefreshIndicator(
       onRefresh: refresh,
       child: NotificationListener<ScrollNotification>(
@@ -273,9 +344,13 @@ class PagedListState extends State<PagedList> {
               i -= 1;
             }
             if (i < _items.length) return widget.itemBuilder(c, _items[i]);
-            if (_items.isEmpty) return EmptyState(icon: widget.emptyIcon, text: widget.emptyText);
+            if (_items.isEmpty)
+              return EmptyState(icon: widget.emptyIcon, text: widget.emptyText);
             if (_loading) {
-              return const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator()));
+              return const Padding(
+                padding: EdgeInsets.all(16),
+                child: Center(child: CircularProgressIndicator()),
+              );
             }
             return const SizedBox(height: 8);
           },
@@ -309,10 +384,16 @@ class _SearchBoxState extends State<SearchBox> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       child: TextField(
-        decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: widget.hint),
+        decoration: InputDecoration(
+          prefixIcon: const Icon(Icons.search),
+          hintText: widget.hint,
+        ),
         onChanged: (v) {
           _t?.cancel();
-          _t = Timer(const Duration(milliseconds: 400), () => widget.onChanged(v.trim()));
+          _t = Timer(
+            const Duration(milliseconds: 400),
+            () => widget.onChanged(v.trim()),
+          );
         },
       ),
     );
@@ -343,27 +424,40 @@ class _PatientPickerState extends ConsumerState<_PatientPicker> {
     final api = ref.read(apiProvider);
     return SizedBox(
       height: MediaQuery.of(context).size.height * 0.8,
-      child: Column(children: [
-        const SizedBox(height: 8),
-        Text('Choose patient', style: Theme.of(context).textTheme.titleMedium),
-        SearchBox(hint: 'Name, phone or patient ID', onChanged: (v) => setState(() => _q = v)),
-        Expanded(
-          child: PagedList(
-            key: ValueKey(_q),
-            fetch: (page) async {
-              final r = await api.get('/api/patients', query: {'page': page, 'limit': 20, 'search': _q});
-              return (listFrom(r, ['patients']), totalPagesFrom(r));
-            },
-            emptyText: 'No patients found',
-            itemBuilder: (c, p) => ListTile(
-              leading: CircleAvatar(child: Text(personName(p).characters.first)),
-              title: Text(personName(p)),
-              subtitle: Text('${p.s('patientId')} · ${p.s('phone')}'),
-              onTap: () => Navigator.pop(c, p),
+      child: Column(
+        children: [
+          const SizedBox(height: 8),
+          Text(
+            'Choose patient',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          SearchBox(
+            hint: 'Name, phone or patient ID',
+            onChanged: (v) => setState(() => _q = v),
+          ),
+          Expanded(
+            child: PagedList(
+              key: ValueKey(_q),
+              fetch: (page) async {
+                final r = await api.get(
+                  '/api/patients',
+                  query: {'page': page, 'limit': 20, 'search': _q},
+                );
+                return (listFrom(r, ['patients']), totalPagesFrom(r));
+              },
+              emptyText: 'No patients found',
+              itemBuilder: (c, p) => ListTile(
+                leading: CircleAvatar(
+                  child: Text(personName(p).characters.first),
+                ),
+                title: Text(personName(p)),
+                subtitle: Text('${p.s('patientId')} · ${p.s('phone')}'),
+                onTap: () => Navigator.pop(c, p),
+              ),
             ),
           ),
-        ),
-      ]),
+        ],
+      ),
     );
   }
 }

@@ -9,7 +9,14 @@ import '../../core/json.dart';
 import '../../core/widgets.dart';
 
 const appointmentStatuses = [
-  'SCHEDULED', 'CONFIRMED', 'CHECKED_IN', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED', 'NO_SHOW', 'RESCHEDULED',
+  'SCHEDULED',
+  'CONFIRMED',
+  'CHECKED_IN',
+  'IN_PROGRESS',
+  'COMPLETED',
+  'CANCELLED',
+  'NO_SHOW',
+  'RESCHEDULED',
 ];
 
 class AppointmentsScreen extends ConsumerStatefulWidget {
@@ -47,9 +54,9 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
               );
               if (d != null) {
                 setState(() {
-                _day = d;
-                _allDays = false;
-              });
+                  _day = d;
+                  _allDays = false;
+                });
               }
             },
           ),
@@ -64,70 +71,112 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
         label: const Text('Book'),
       ),
       body: MaxWidth(
-        child: Column(children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: SegmentedButton<bool>(
-              segments: const [
-                ButtonSegment(value: false, label: Text('By day'), icon: Icon(Icons.today)),
-                ButtonSegment(value: true, label: Text('All'), icon: Icon(Icons.list)),
-              ],
-              selected: {_allDays},
-              onSelectionChanged: (s) => setState(() => _allDays = s.first),
-            ),
-          ),
-          if (!_allDays)
+        child: Column(
+          children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-              child: Row(children: [
-                IconButton(
-                  icon: const Icon(Icons.chevron_left),
-                  onPressed: () => setState(() => _day = _day.subtract(const Duration(days: 7))),
-                ),
-                for (var i = 0; i < 7; i++) _dayChip(weekStart.add(Duration(days: i))),
-                IconButton(
-                  icon: const Icon(Icons.chevron_right),
-                  onPressed: () => setState(() => _day = _day.add(const Duration(days: 7))),
-                ),
-              ]),
-            )
-          else
-            SearchBox(hint: 'Patient name, phone or appointment no.', onChanged: (v) => setState(() => _q = v)),
-          SizedBox(
-            height: 48,
-            child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
-              Padding(
-                padding: const EdgeInsets.only(right: 6),
-                child: ChoiceChip(label: const Text('All statuses'), selected: _status.isEmpty, onSelected: (_) => setState(() => _status = '')),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: SegmentedButton<bool>(
+                segments: const [
+                  ButtonSegment(
+                    value: false,
+                    label: Text('By day'),
+                    icon: Icon(Icons.today),
+                  ),
+                  ButtonSegment(
+                    value: true,
+                    label: Text('All'),
+                    icon: Icon(Icons.list),
+                  ),
+                ],
+                selected: {_allDays},
+                onSelectionChanged: (s) => setState(() => _allDays = s.first),
               ),
-              for (final s in appointmentStatuses)
-                Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: ChoiceChip(label: Text(humanize(s)), selected: _status == s, onSelected: (_) => setState(() => _status = s)),
-                ),
-            ]),
-          ),
-          Expanded(
-            child: PagedList(
-              key: ValueKey(key),
-              emptyIcon: Icons.event_busy,
-              emptyText: _allDays ? 'No appointments' : 'No appointments on ${Fmt.date(_day)}',
-              fetch: (page) async {
-                final r = await api.get('/api/appointments', query: {
-                  'page': page,
-                  'limit': 30,
-                  'status': _status,
-                  'search': _q,
-                  if (!_allDays) 'date': Fmt.apiDate(_day),
-                });
-                final items = listFrom(r, ['appointments']);
-                if (!_allDays) items.sort((a, b) => a.s('scheduledTime').compareTo(b.s('scheduledTime')));
-                return (items, totalPagesFrom(r));
-              },
-              itemBuilder: (c, a) => AppointmentTile(a: a, showDate: _allDays),
             ),
-          ),
-        ]),
+            if (!_allDays)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+                child: Row(
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.chevron_left),
+                      onPressed: () => setState(
+                        () => _day = _day.subtract(const Duration(days: 7)),
+                      ),
+                    ),
+                    for (var i = 0; i < 7; i++)
+                      _dayChip(weekStart.add(Duration(days: i))),
+                    IconButton(
+                      icon: const Icon(Icons.chevron_right),
+                      onPressed: () => setState(
+                        () => _day = _day.add(const Duration(days: 7)),
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else
+              SearchBox(
+                hint: 'Patient name, phone or appointment no.',
+                onChanged: (v) => setState(() => _q = v),
+              ),
+            SizedBox(
+              height: 48,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: ChoiceChip(
+                      label: const Text('All statuses'),
+                      selected: _status.isEmpty,
+                      onSelected: (_) => setState(() => _status = ''),
+                    ),
+                  ),
+                  for (final s in appointmentStatuses)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: ChoiceChip(
+                        label: Text(humanize(s)),
+                        selected: _status == s,
+                        onSelected: (_) => setState(() => _status = s),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: PagedList(
+                key: ValueKey(key),
+                emptyIcon: Icons.event_busy,
+                emptyText: _allDays
+                    ? 'No appointments'
+                    : 'No appointments on ${Fmt.date(_day)}',
+                fetch: (page) async {
+                  final r = await api.get(
+                    '/api/appointments',
+                    query: {
+                      'page': page,
+                      'limit': 30,
+                      'status': _status,
+                      'search': _q,
+                      if (!_allDays) 'date': Fmt.apiDate(_day),
+                    },
+                  );
+                  final items = listFrom(r, ['appointments']);
+                  if (!_allDays)
+                    items.sort(
+                      (a, b) =>
+                          a.s('scheduledTime').compareTo(b.s('scheduledTime')),
+                    );
+                  return (items, totalPagesFrom(r));
+                },
+                itemBuilder: (c, a) =>
+                    AppointmentTile(a: a, showDate: _allDays),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -147,10 +196,24 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
             borderRadius: BorderRadius.circular(12),
             border: today && !selected ? Border.all(color: cs.primary) : null,
           ),
-          child: Column(children: [
-            Text(DateFormat('EEE').format(d), style: TextStyle(fontSize: 11, color: selected ? cs.onPrimary : cs.onSurfaceVariant)),
-            Text('${d.day}', style: TextStyle(fontWeight: FontWeight.bold, color: selected ? cs.onPrimary : null)),
-          ]),
+          child: Column(
+            children: [
+              Text(
+                DateFormat('EEE').format(d),
+                style: TextStyle(
+                  fontSize: 11,
+                  color: selected ? cs.onPrimary : cs.onSurfaceVariant,
+                ),
+              ),
+              Text(
+                '${d.day}',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: selected ? cs.onPrimary : null,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -168,10 +231,15 @@ class AppointmentTile extends StatelessWidget {
         ? '${Fmt.dateShort(Fmt.calendarDay(a['scheduledDate']))}\n${Fmt.hhmm(a.s('scheduledTime'))}'
         : Fmt.hhmm(a.s('scheduledTime'));
     return ListTile(
-      leading: SizedBox(width: 64, child: Text(when, style: const TextStyle(fontWeight: FontWeight.w600))),
+      leading: SizedBox(
+        width: 64,
+        child: Text(when, style: const TextStyle(fontWeight: FontWeight.w600)),
+      ),
       title: Text(personName(a.m('patient'))),
-      subtitle: Text('${humanize(a.s('appointmentType'))} · ${personName(a.m('doctor'), doctor: true)}'
-          '${a.sn('chiefComplaint') != null ? '\n${a.s('chiefComplaint')}' : ''}'),
+      subtitle: Text(
+        '${humanize(a.s('appointmentType'))} · ${personName(a.m('doctor'), doctor: true)}'
+        '${a.sn('chiefComplaint') != null ? '\n${a.s('chiefComplaint')}' : ''}',
+      ),
       isThreeLine: a.sn('chiefComplaint') != null,
       trailing: StatusChip(a.s('status')),
       onTap: () => context.go('/appointments/${a.s('id')}'),
