@@ -442,7 +442,7 @@ export default function DashboardPage() {
                     formatter={(value, _name, item) => {
                       if (typeof value !== 'number') return ''
                       // Match on dataKey, not name: the <Bar> sets a display
-                      // name ("Revenue (₹)"), and that is what recharts passes
+                      // name ("Revenue (৳)"), and that is what recharts passes
                       // as `name`, so comparing it to 'revenue' never matched.
                       if (item?.dataKey === 'revenue') return formatCurrency(value)
                       return value

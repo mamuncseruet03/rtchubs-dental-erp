@@ -2,9 +2,11 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireAuthAndRole } from '@/lib/api-helpers'
 import { generateInvoiceNo, calculateInvoiceTotals, gstConfig } from '@/lib/billing-utils'
+import { usesGstRates } from '@/lib/tax'
 import { DiscountType, InvoiceStatus, Prisma } from '@/lib/generated/prisma/client'
 import { logger } from '@/lib/logger'
 import { translateError } from '@/lib/i18n/api-messages'
+import { getClinicVatRate } from '@/lib/tax/clinic-rates'
 
 // GET - List invoices with filters
 export async function GET(request: NextRequest) {
@@ -255,6 +257,7 @@ export async function POST(request: NextRequest) {
       sgstRate,
       {
         country: hospital?.country,
+        vatRate: await getClinicVatRate(hospitalId, hospital?.country),
         placeOfSupply: patient.state ?? undefined,
         clinicRegion: hospital?.state ?? undefined,
       }
@@ -285,9 +288,10 @@ export async function POST(request: NextRequest) {
         discountValue,
         discountAmount: calculatedTotals.discountAmount,
         taxableAmount: calculatedTotals.taxableAmount,
-        cgstRate,
+        // Rates only mean something on a GST breakdown; VAT invoices store 0.
+        cgstRate: usesGstRates(calculatedTotals.taxComponents) ? cgstRate : 0,
         cgstAmount: calculatedTotals.cgstAmount,
-        sgstRate,
+        sgstRate: usesGstRates(calculatedTotals.taxComponents) ? sgstRate : 0,
         sgstAmount: calculatedTotals.sgstAmount,
         taxComponents: calculatedTotals.taxComponents as unknown as Prisma.InputJsonValue,
         taxAmount: calculatedTotals.taxAmount,

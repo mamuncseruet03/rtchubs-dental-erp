@@ -142,6 +142,9 @@ export async function POST(req: NextRequest) {
         phone: patient.phone,
         email: patient.email,
       },
+      // The mobile app keeps the token itself; browsers only ever get the
+      // httpOnly cookie.
+      ...(req.headers.get('x-client') === 'mobile' && { token }),
     })
 
     return setPatientCookie(response, token)

@@ -684,7 +684,7 @@
     },
     "gateway": {
       "title": "Payment Gateway",
-      "description": "Connect your own Razorpay, PhonePe, or Paytm merchant account to accept online payments",
+      "description": "Connect your own bKash or SSLCommerz merchant account (Bangladesh), or Razorpay, PhonePe or Paytm (India), to accept online payments",
       "active": "Active",
       "live": "Live",
       "testMode": "Test Mode",
@@ -723,7 +723,18 @@
       "errorTitle": "Error",
       "successTitle": "Success",
       "saved": "Payment gateway settings saved",
-      "saveError": "Failed to save settings"
+      "saveError": "Failed to save settings",
+      "bkashCreds": "bKash (Tokenized Checkout)",
+      "bkashHint": "From your bKash merchant onboarding: app key, app secret, username and password. Sandbox and live credentials differ — switch Live mode to match.",
+      "bkashAppKey": "App Key",
+      "bkashAppSecret": "App Secret",
+      "bkashUsername": "Username",
+      "bkashPassword": "Password",
+      "sslcommerzCreds": "SSLCommerz",
+      "sslcommerzHint": "Store ID and store password from your SSLCommerz merchant panel (sandbox or live).",
+      "sslcommerzStoreId": "Store ID",
+      "sslcommerzStorePassword": "Store Password",
+      "bdCallbackHint": "bKash and SSLCommerz send payers and notifications back to {url}/… These URLs must be reachable from the internet over https — localhost will not work. Set NEXTAUTH_URL to your public address and register the IPN URL {url}/sslcommerz/ipn in the SSLCommerz panel."
     },
     "invoices": {
       "title": "Invoices",
@@ -827,7 +838,9 @@
       "recording": "Recording…",
       "errAmount": "Please enter a valid payment amount",
       "errMethod": "Please select a payment method",
-      "errLoad": "Failed to load invoice"
+      "errLoad": "Failed to load invoice",
+      "vatBin": "VAT Reg. No. (BIN)",
+      "gstin": "GSTIN"
     },
     "invoiceNew": {
       "title": "New Invoice",
@@ -1042,6 +1055,38 @@
       "errSettled": "Enter the amount received.",
       "cancel": "Cancel",
       "save": "Save"
+    },
+    "banglaQr": {
+      "title": "Bangla QR",
+      "description": "Let patients pay by scanning an interoperable Bangla QR with any bank or MFS app.",
+      "ready": "Ready",
+      "notSetUp": "Not set up",
+      "fromBank": "Get these details from your bank or payment service provider. The QR is shown on payment pages only once the required fields are filled in.",
+      "missing": "Still needed: {fields}",
+      "save": "Save Bangla QR",
+      "saveError": "Could not save Bangla QR settings",
+      "savedTitle": "Saved",
+      "savedReady": "Bangla QR will be shown on payment pages.",
+      "savedIncomplete": "Saved. The QR stays hidden until the required fields are filled in.",
+      "fields": {
+        "templateId": "Template ID (26–51)",
+        "guid": "Template GUID",
+        "merchantAccount": "Merchant ID / Account",
+        "templateRaw": "Full template value (optional)",
+        "mcc": "Merchant Category Code",
+        "merchantName": "Merchant Name",
+        "merchantCity": "Merchant City",
+        "postalCode": "Postal Code"
+      },
+      "hints": {
+        "templateId": "Merchant account template ID assigned by your bank/PSP",
+        "guid": "Sub-field 00 of the template, from your bank/PSP",
+        "merchantAccount": "Sub-field 01 of the template, from your bank/PSP",
+        "templateRaw": "Only if your bank/PSP gave a complete template (already TLV-encoded); overrides GUID and Merchant ID",
+        "merchantName": "Max 25 characters, as registered",
+        "merchantCity": "Max 15 characters",
+        "mcc": "8021 = dentists and orthodontists"
+      }
     }
   },
   "patients": {
@@ -2342,7 +2387,17 @@
     "successBody": "{amount} has been received for invoice {invoiceNo}. Thank you!",
     "failedTitle": "Payment Failed",
     "tryAgain": "Try Again",
-    "securedBy": "Secure payment powered by your clinic's payment gateway"
+    "securedBy": "Secure payment powered by your clinic's payment gateway",
+    "bd": {
+      "choose": "Choose a payment method",
+      "payWith": "Pay with {method}",
+      "notConfigured": "Not configured",
+      "qrAlt": "Bangla QR code for this payment",
+      "qrHint": "Scan with any bank or MFS app that supports Bangla QR. The amount is filled in for you.",
+      "qrUnavailable": "Unavailable until the clinic sets up its Bangla QR details.",
+      "cancelled": "The payment was cancelled.",
+      "notConfirmed": "The payment could not be confirmed. If money was deducted, contact the clinic with your transaction ID."
+    }
   },
   "portal": {
     "dashboard": {
@@ -2672,7 +2727,9 @@
       "saveBillingSettings": "Save Billing Settings",
       "success": "Success",
       "savedSuccess": "Billing settings saved successfully",
-      "error": "Error"
+      "error": "Error",
+      "vatRate": "VAT Rate (%)",
+      "vatHint": "Bangladesh standard VAT is 15%. Dental and medical services may be exempt or reduced-rate — confirm your rate with your accountant. Use 0 if your services are exempt."
     },
     "appointments": {
       "title": "Appointment Settings",
@@ -2808,7 +2865,9 @@
       "success": "Success",
       "savedSuccess": "Clinic information saved successfully",
       "copied": "Copied",
-      "copiedDesc": "Portal URL copied to clipboard"
+      "copiedDesc": "Portal URL copied to clipboard",
+      "vatBin": "VAT Registration No. (BIN)",
+      "vatBinPlaceholder": "13-digit BIN, e.g. 000123456-0101"
     },
     "ai": {
       "title": "AI Settings",
@@ -3902,7 +3961,7 @@
                 "SMS can only be sent between 9 AM - 9 PM IST (TRAI regulation)",
                 "Route 4 = Transactional (appointment reminders), Route 1 = Promotional (offers)",
                 "DND-registered numbers will receive Transactional SMS but not Promotional",
-                "SMS costs approximately ₹0.15 - ₹0.25 per message depending on volume"
+                "SMS costs approximately ৳0.15 - ৳0.25 per message depending on volume"
               ],
               "link": {
                 "label": "Go to Communication Settings",
@@ -4127,7 +4186,7 @@
               ],
               "tips": [
                 "OpenRouter provides access to multiple AI models at competitive prices",
-                "DentalERP uses cost-effective models — typical monthly cost is ₹100-500 for a small clinic",
+                "DentalERP uses cost-effective models — typical monthly cost is ৳100-500 for a small clinic",
                 "You can set a monthly budget limit in AI Settings to control spending",
                 "Start with \"Economy\" model and upgrade to \"Quality\" if needed"
               ],
@@ -4155,7 +4214,7 @@
                 "  — Morning Briefing: Daily summary for clinic admins",
                 "  — Patient Risk Scoring: Automatic risk assessment",
                 "Set your Model Preference: Economy (cheapest), Balanced, or Quality",
-                "Set your Monthly AI Budget limit (e.g., ₹500)",
+                "Set your Monthly AI Budget limit (e.g., ৳500)",
                 "Click \"Save Settings\""
               ],
               "tips": [

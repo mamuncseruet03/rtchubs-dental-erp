@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { getAuthenticatedHospital } from '@/lib/api-helpers'
-import { getGateway } from '@/lib/payment-gateways'
+import { getGateway, BD_PROVIDERS, type GatewayProvider } from '@/lib/payment-gateways'
 import { reservePendingPayment } from '@/lib/payment-gateways/settle'
 import { logger } from '@/lib/logger'
 import { translateError } from '@/lib/i18n/api-messages'
@@ -16,10 +16,16 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json()
-    const { invoiceId, amount } = body as {
+    const { invoiceId, amount, provider } = body as {
       invoiceId: string
       amount?: number
+      /** Pick a Bangladeshi gateway (BKASH / SSLCOMMERZ); omitted, the clinic's primary one. */
+      provider?: string
     }
+    const requestedProvider =
+      provider && BD_PROVIDERS.includes(provider as GatewayProvider)
+        ? (provider as GatewayProvider)
+        : undefined
 
     if (!invoiceId) {
       return NextResponse.json(
@@ -35,7 +41,7 @@ export async function POST(req: NextRequest) {
         patient: {
           select: { firstName: true, lastName: true, email: true, phone: true },
         },
-        hospital: { select: { name: true } },
+        hospital: { select: { name: true, currency: true } },
       },
     })
 
@@ -63,7 +69,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Get gateway
-    const gatewayResult = await getGateway(hospitalId)
+    const gatewayResult = await getGateway(hospitalId, requestedProvider)
     if (!gatewayResult) {
       return NextResponse.json(
         { error: await translateError('Payment gateway is not configured or not enabled') },
@@ -76,7 +82,7 @@ export async function POST(req: NextRequest) {
     // Create order with the gateway
     const order = await gateway.createOrder({
       amount: payAmount,
-      currency: 'INR',
+      currency: invoice.hospital.currency,
       invoiceId: invoice.id,
       receipt: invoice.invoiceNo,
       customerName: `${invoice.patient.firstName} ${invoice.patient.lastName}`,
@@ -110,7 +116,7 @@ export async function POST(req: NextRequest) {
       order: {
         orderId: order.orderId,
         amount: payAmount,
-        currency: 'INR',
+        currency: order.currency,
         provider: order.provider,
       },
       checkout: checkoutConfig,

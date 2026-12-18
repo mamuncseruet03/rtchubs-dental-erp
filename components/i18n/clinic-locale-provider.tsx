@@ -9,6 +9,10 @@ import { defaultLocale, getLocaleDefaults } from '@/lib/i18n/config'
 interface ClinicLocaleValue {
   /** The clinic's billing currency (ISO 4217, from Hospital.currency). */
   currency: string
+  /** ISO 3166-1 alpha-2 (Hospital.country); selects the tax provider. */
+  country?: string
+  /** Clinic VAT rate override (billing.vatRate), for VAT countries. */
+  vatRate?: number
 }
 
 // Default to the global default currency so a component rendered outside the
@@ -20,12 +24,16 @@ const ClinicLocaleContext = createContext<ClinicLocaleValue>({
 
 export function ClinicLocaleProvider({
   currency,
+  country,
+  vatRate,
   children,
 }: {
   currency: string
+  country?: string
+  vatRate?: number
   children: React.ReactNode
 }) {
-  const value = useMemo(() => ({ currency }), [currency])
+  const value = useMemo(() => ({ currency, country, vatRate }), [currency, country, vatRate])
   return <ClinicLocaleContext.Provider value={value}>{children}</ClinicLocaleContext.Provider>
 }
 

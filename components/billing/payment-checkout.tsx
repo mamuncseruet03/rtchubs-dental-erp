@@ -86,6 +86,9 @@ export function PaymentCheckout({
           await handleRazorpayCheckout(checkout, order, hospital, patient)
           break
         case 'phonepe':
+        case 'bkash':
+        case 'sslcommerz':
+          // Redirect flows: the gateway returns to /api/payments/callback/…
           handlePhonePeCheckout(checkout)
           break
         case 'paytm':
@@ -166,7 +169,7 @@ export function PaymentCheckout({
       window.location.href = redirectUrl
     } else {
       setState('error')
-      setErrorMsg('Failed to get PhonePe redirect URL')
+      setErrorMsg('Failed to get the payment page URL')
     }
   }
 

@@ -38,8 +38,8 @@ model Hospital {
   // Localization. Defaults keep existing clinics on Indian formatting.
   // `country` will select the tax provider — see docs/LOCALIZATION.md.
   locale   String @default("en-IN")
-  country  String @default("IN")
-  currency String @default("INR")
+  country  String @default("BD")
+  currency String @default("BDT")
   timezone String @default("Asia/Kolkata")
 
   // Self-hosted clinics are unlimited (-1 = no limit). The other plans are
@@ -1228,6 +1228,8 @@ enum PaymentProvider {
   RAZORPAY
   PHONEPE
   PAYTM
+  BKASH
+  SSLCOMMERZ
 }
 
 enum PaymentStatus {
@@ -1368,6 +1370,16 @@ model PaymentGatewayConfig {
   paytmMid         String?
   paytmMerchantKey String? // Encrypted at rest
   paytmWebsite     String? // WEBSTAGING or DEFAULT
+
+  // bKash tokenized checkout (Bangladesh)
+  bkashAppKey    String?
+  bkashAppSecret String? // Encrypted at rest
+  bkashUsername  String?
+  bkashPassword  String? // Encrypted at rest
+
+  // SSLCommerz (Bangladesh)
+  sslcommerzStoreId       String?
+  sslcommerzStorePassword String? // Encrypted at rest
 
   webhookSecret String? // For verifying incoming webhooks
   createdAt     DateTime @default(now())

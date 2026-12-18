@@ -10,14 +10,20 @@ import { useToast } from '@/hooks/use-toast'
 import { Textarea } from '@/components/ui/textarea'
 import { Receipt, Save } from 'lucide-react'
 import { GatewaySettings } from '@/components/billing/gateway-settings'
+import { BanglaQrSettings } from '@/components/billing/bangla-qr-settings'
+import { useClinicLocale } from '@/components/i18n/clinic-locale-provider'
+import { BANGLADESH_VAT_DEFAULT_RATE } from '@/lib/tax/providers/bangladesh-vat'
 
 export default function BillingSettingsPage() {
   const t = useTranslations('settings.billing')
   const { toast } = useToast()
   const [saving, setSaving] = useState(false)
+  const { country } = useClinicLocale()
+  const isVatCountry = country === 'BD'
 
   const [settings, setSettings] = useState({
     cgstRate: '9',
+    vatRate: String(BANGLADESH_VAT_DEFAULT_RATE),
     sgstRate: '9',
     defaultPaymentTerms: '30',
     invoicePrefix: 'INV',
@@ -26,8 +32,8 @@ export default function BillingSettingsPage() {
     invoiceNotes: 'Thank you for choosing our services.',
     termsAndConditions:
       'Payment is due within 30 days from the invoice date.\nLate payments may incur additional charges.',
-    currencySymbol: '₹',
-    currencyCode: 'INR',
+    currencySymbol: '৳',
+    currencyCode: 'BDT',
     enableAutoInvoice: 'true',
     lateFeePercentage: '2',
     minimumDueAmount: '100',
@@ -104,6 +110,9 @@ export default function BillingSettingsPage() {
         {/* Payment Gateway */}
         <GatewaySettings />
 
+        {/* Bangla QR (Bangladesh interoperable QR) */}
+        {isVatCountry && <BanglaQrSettings />}
+
         {/* Tax Configuration */}
         <Card>
           <CardHeader>
@@ -111,42 +120,59 @@ export default function BillingSettingsPage() {
             <CardDescription>{t('taxConfigDesc')}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="cgstRate">{t('cgstRate')}</Label>
+            {isVatCountry ? (
+              <div className="space-y-2">
+                <Label htmlFor="vatRate">{t('vatRate')}</Label>
                 <Input
-                  id="cgstRate"
+                  id="vatRate"
                   type="number"
                   step="0.01"
-                  value={settings.cgstRate}
-                  onChange={(e) => setSettings({ ...settings, cgstRate: e.target.value })}
+                  min="0"
+                  value={settings.vatRate}
+                  onChange={(e) => setSettings({ ...settings, vatRate: e.target.value })}
                 />
-                <p className="text-sm text-muted-foreground mt-1">{t('cgstHint')}</p>
+                <p className="text-sm text-muted-foreground">{t('vatHint')}</p>
               </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="cgstRate">{t('cgstRate')}</Label>
+                    <Input
+                      id="cgstRate"
+                      type="number"
+                      step="0.01"
+                      value={settings.cgstRate}
+                      onChange={(e) => setSettings({ ...settings, cgstRate: e.target.value })}
+                    />
+                    <p className="text-sm text-muted-foreground mt-1">{t('cgstHint')}</p>
+                  </div>
 
-              <div>
-                <Label htmlFor="sgstRate">{t('sgstRate')}</Label>
-                <Input
-                  id="sgstRate"
-                  type="number"
-                  step="0.01"
-                  value={settings.sgstRate}
-                  onChange={(e) => setSettings({ ...settings, sgstRate: e.target.value })}
-                />
-                <p className="text-sm text-muted-foreground mt-1">{t('sgstHint')}</p>
-              </div>
-            </div>
+                  <div>
+                    <Label htmlFor="sgstRate">{t('sgstRate')}</Label>
+                    <Input
+                      id="sgstRate"
+                      type="number"
+                      step="0.01"
+                      value={settings.sgstRate}
+                      onChange={(e) => setSettings({ ...settings, sgstRate: e.target.value })}
+                    />
+                    <p className="text-sm text-muted-foreground mt-1">{t('sgstHint')}</p>
+                  </div>
+                </div>
 
-            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-              <p className="text-sm text-blue-800">
-                <strong>{t('totalGstLabel')}</strong>{' '}
-                {t('totalGstValue', {
-                  total: parseFloat(settings.cgstRate) + parseFloat(settings.sgstRate),
-                  cgst: settings.cgstRate,
-                  sgst: settings.sgstRate,
-                })}
-              </p>
-            </div>
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                  <p className="text-sm text-blue-800">
+                    <strong>{t('totalGstLabel')}</strong>{' '}
+                    {t('totalGstValue', {
+                      total: parseFloat(settings.cgstRate) + parseFloat(settings.sgstRate),
+                      cgst: settings.cgstRate,
+                      sgst: settings.sgstRate,
+                    })}
+                  </p>
+                </div>
+              </>
+            )}
           </CardContent>
         </Card>
 
@@ -261,7 +287,7 @@ export default function BillingSettingsPage() {
                   id="currencyCode"
                   value={settings.currencyCode}
                   onChange={(e) => setSettings({ ...settings, currencyCode: e.target.value })}
-                  placeholder="INR"
+                  placeholder="BDT"
                 />
               </div>
 
@@ -271,7 +297,7 @@ export default function BillingSettingsPage() {
                   id="currencySymbol"
                   value={settings.currencySymbol}
                   onChange={(e) => setSettings({ ...settings, currencySymbol: e.target.value })}
-                  placeholder="₹"
+                  placeholder="৳"
                 />
               </div>
             </div>

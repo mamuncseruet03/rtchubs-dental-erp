@@ -10,7 +10,7 @@ const inter = Inter({ subsets: ['latin'] })
 
 export const metadata: Metadata = {
   title: {
-    default: 'DentalERP - Open Source Dental Hospital Management Software India',
+    default: 'DentalERP - Dental Hospital Management Software By RTC Hub LTD',
     template: '%s | DentalERP',
   },
   description:

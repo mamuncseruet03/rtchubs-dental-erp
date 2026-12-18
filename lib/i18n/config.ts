@@ -25,7 +25,7 @@ export interface LocaleDefaults {
 }
 
 export const localeDefaults: Record<Locale, LocaleDefaults> = {
-  'en-IN': { currency: 'INR', country: 'IN', timezone: 'Asia/Kolkata' },
+  'en-IN': { currency: 'BDT', country: 'BD', timezone: 'Asia/Kolkata' },
   'en-US': { currency: 'USD', country: 'US', timezone: 'America/New_York' },
   'de-DE': { currency: 'EUR', country: 'DE', timezone: 'Europe/Berlin' },
 }

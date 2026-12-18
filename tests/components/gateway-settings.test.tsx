@@ -150,7 +150,7 @@ describe('GatewaySettings', () => {
   it('renders description text', async () => {
     render(<GatewaySettings />)
     await waitFor(() => {
-      expect(screen.getByText(/Connect your own Razorpay, PhonePe, or Paytm/)).toBeInTheDocument()
+      expect(screen.getByText(/bKash or SSLCommerz .*Razorpay, PhonePe or Paytm/)).toBeInTheDocument()
     })
   })
 

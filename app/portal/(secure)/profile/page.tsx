@@ -40,7 +40,7 @@ export default async function PortalProfilePage() {
       <LanguagePreferenceCard
         locale={patient.locale}
         hospitalLocale={patient.hospital?.locale ?? null}
-        currency={patient.hospital?.currency ?? 'INR'}
+        currency={patient.hospital?.currency ?? 'BDT'}
         supportedLocales={locales}
         endpoint="/api/patient-portal/profile"
         description={t('description')}

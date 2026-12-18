@@ -39,6 +39,6 @@ export default async function OnboardingLayout({ children }: { children: React.R
   }
 
   return (
-    <ClinicLocaleProvider currency={hospital?.currency || 'INR'}>{children}</ClinicLocaleProvider>
+    <ClinicLocaleProvider currency={hospital?.currency || 'BDT'}>{children}</ClinicLocaleProvider>
   )
 }

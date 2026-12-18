@@ -99,10 +99,21 @@ export async function getAuthenticatedPatient(req?: NextRequest) {
     token = cookieStore.get(COOKIE_NAME)?.value
   }
 
+  // The mobile app has no cookie jar and sends the token as a Bearer header.
+  if (!token) {
+    const authorization = (req?.headers ?? (await headers())).get('authorization')
+    if (authorization?.startsWith('Bearer ')) token = authorization.slice(7).trim()
+  }
+
   if (!token) return null
 
   const payload = await verifyPatientToken(token)
-  if (!payload) return null
+  // A staff token is signed with the same secret but has no patient claims.
+  // Without this check an undefined id would drop out of the query below
+  // instead of failing it.
+  if (!payload || typeof payload.patientId !== 'string' || typeof payload.hospitalId !== 'string') {
+    return null
+  }
 
   // Verify patient still exists and is active
   const patient = await prisma.patient.findFirst({

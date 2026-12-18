@@ -38,8 +38,8 @@ describe('i18n config', () => {
 
   it('maps each locale to its currency, country and timezone', () => {
     expect(getLocaleDefaults('en-IN')).toEqual({
-      currency: 'INR',
-      country: 'IN',
+      currency: 'BDT',
+      country: 'BD',
       timezone: 'Asia/Kolkata',
     })
     expect(getLocaleDefaults('en-US').currency).toBe('USD')
@@ -47,8 +47,9 @@ describe('i18n config', () => {
 })
 
 describe('formatCurrency', () => {
-  it('defaults to rupees so existing call sites are unchanged', () => {
-    expect(formatCurrency(1000)).toContain('₹')
+  it('defaults to taka (৳, not the ISO code)', () => {
+    expect(formatCurrency(1000)).toContain('৳')
+    expect(formatCurrency(1000)).not.toContain('BDT')
     expect(formatCurrency(1000)).toContain('1,000')
   })
 
@@ -168,6 +169,6 @@ describe('createFormatters', () => {
 
   it('falls back to the default locale for unsupported input', () => {
     expect(createFormatters('fr-FR').locale).toBe('en-IN')
-    expect(createFormatters(null).currency).toBe('INR')
+    expect(createFormatters(null).currency).toBe('BDT')
   })
 })

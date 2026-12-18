@@ -40,6 +40,12 @@ vi.mock('@/lib/billing-utils', () => ({
       sgstAmount: sgst,
       totalTax: cgst + sgst,
       totalAmount: afterDiscount + cgst + sgst,
+      // The editor renders one line per tax component (India: CGST + SGST).
+      taxComponents: [
+        { code: 'CGST', label: 'CGST', rate: 9, amount: cgst },
+        { code: 'SGST', label: 'SGST', rate: 9, amount: sgst },
+      ],
+      taxAmount: cgst + sgst,
     }
   },
   gstConfig: { cgstRate: 9, sgstRate: 9 },

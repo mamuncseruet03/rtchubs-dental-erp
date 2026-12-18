@@ -22,14 +22,14 @@ describe('Section 10.1 — Current Locale (India)', () => {
   // ─── Currency Display ───────────────────────────────────────────────
 
   describe('Currency Display', () => {
-    it('formatCurrency from utils displays ₹ symbol', () => {
+    it('formatCurrency from utils displays ৳ symbol', () => {
       const result = formatCurrency(500)
-      expect(result).toContain('₹')
+      expect(result).toContain('৳')
     })
 
-    it('billingFormatCurrency displays ₹ with 2 decimal places', () => {
+    it('billingFormatCurrency displays ৳ with 2 decimal places', () => {
       const result = billingFormatCurrency(500)
-      expect(result).toContain('₹')
+      expect(result).toContain('৳')
       expect(result).toMatch(/500\.00/)
     })
 
@@ -45,9 +45,9 @@ describe('Section 10.1 — Current Locale (India)', () => {
       expect(result).toContain('1,00,00,000')
     })
 
-    it('zero amount renders as ₹0', () => {
+    it('zero amount renders as ৳0', () => {
       const result = formatCurrency(0)
-      expect(result).toContain('₹')
+      expect(result).toContain('৳')
       expect(result).toMatch(/0/)
     })
 
@@ -59,12 +59,12 @@ describe('Section 10.1 — Current Locale (India)', () => {
 
     it('negative amounts are handled', () => {
       const result = formatCurrency(-1500)
-      expect(result).toContain('₹')
+      expect(result).toContain('৳')
       expect(result).toContain('1,500')
     })
 
-    it('discountTypeConfig.FIXED.symbol is ₹', () => {
-      expect(discountTypeConfig.FIXED.symbol).toBe('₹')
+    it('discountTypeConfig.FIXED.symbol is ৳', () => {
+      expect(discountTypeConfig.FIXED.symbol).toBe('৳')
     })
   })
 
@@ -196,8 +196,8 @@ describe('Section 10.1 — Current Locale (India)', () => {
   // ─── Number to Words (Indian) ───────────────────────────────────────
 
   describe('Number to Words (Indian)', () => {
-    it('numberToWords(1) returns "One Rupees Only"', () => {
-      expect(numberToWords(1)).toBe('One Rupees Only')
+    it('numberToWords(1) returns "One Taka Only"', () => {
+      expect(numberToWords(1)).toBe('One Taka Only')
     })
 
     it('numberToWords(100000) contains "Lakh" (not "Hundred Thousand")', () => {
@@ -211,10 +211,10 @@ describe('Section 10.1 — Current Locale (India)', () => {
       expect(result).toContain('Crore')
     })
 
-    it('numberToWords(1500.50) contains "Rupees" and "Paise"', () => {
+    it('numberToWords(1500.50) contains "Taka" and "Poisha"', () => {
       const result = numberToWords(1500.5)
-      expect(result).toContain('Rupees')
-      expect(result).toContain('Paise')
+      expect(result).toContain('Taka')
+      expect(result).toContain('Poisha')
     })
 
     it('numberToWords(0) returns "Zero"', () => {
