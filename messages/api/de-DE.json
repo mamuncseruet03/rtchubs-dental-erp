@@ -538,7 +538,7 @@
   "Valid duration (months) is required": "Eine gültige Laufzeit (Monate) ist erforderlich",
   "Valid payment amount is required": "Ein gültiger Zahlungsbetrag ist erforderlich",
   "Valid price is required": "Ein gültiger Preis ist erforderlich",
-  "Valid provider is required (RAZORPAY, PHONEPE, PAYTM)": "Ein gültiger Anbieter ist erforderlich (RAZORPAY, PHONEPE, PAYTM)",
+  "Valid provider is required (RAZORPAY, PHONEPE, PAYTM, BKASH, SSLCOMMERZ)": "Ein gültiger Anbieter ist erforderlich (RAZORPAY, PHONEPE, PAYTM, BKASH, SSLCOMMERZ)",
   "Valid refund amount is required": "Ein gültiger Erstattungsbetrag ist erforderlich",
   "Validation failed": "Validierung fehlgeschlagen",
   "Vendor code already exists": "Dieser Laborcode existiert bereits",

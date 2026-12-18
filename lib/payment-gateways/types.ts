@@ -8,19 +8,24 @@ export interface GatewayOrder {
   amount: number // Amount in smallest currency unit (paise)
   currency: string
   receipt: string // Our invoice reference
-  provider: string // razorpay / phonepe / paytm
+  provider: string // razorpay / phonepe / paytm / bkash / sslcommerz
   status: string
   metadata?: Record<string, unknown>
 }
 
 export interface CreateOrderParams {
-  amount: number // Amount in INR (rupees, not paise)
+  amount: number // Amount in major units (rupees/taka, not paise/poisha)
   currency: string
   invoiceId: string
   receipt: string // Invoice number
   customerName?: string
   customerEmail?: string
   customerPhone?: string
+  /**
+   * Where a redirect-based gateway (bKash, SSLCommerz) sends the payer back:
+   * a payment-link token for the public /pay page, or omitted for the dashboard.
+   */
+  returnToken?: string
 }
 
 export interface VerifyPaymentParams {
@@ -45,8 +50,10 @@ export interface CheckoutConfig {
 
 export interface RefundParams {
   paymentId: string
-  amount: number // Amount in INR (rupees)
+  amount: number // Amount in major units (rupees/taka)
   reason?: string
+  /** Gateway transaction id (bKash trxID, SSLCommerz bank_tran_id), where the refund API needs it. */
+  transactionId?: string
 }
 
 export interface RefundResult {
@@ -70,6 +77,14 @@ export interface GatewayCredentials {
   paytmMid?: string
   paytmMerchantKey?: string
   paytmWebsite?: string
+  // bKash (tokenized checkout)
+  bkashAppKey?: string
+  bkashAppSecret?: string
+  bkashUsername?: string
+  bkashPassword?: string
+  // SSLCommerz
+  sslcommerzStoreId?: string
+  sslcommerzStorePassword?: string
   // Webhook
   webhookSecret?: string
 }

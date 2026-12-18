@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
-import { getGateway } from '@/lib/payment-gateways'
+import { getGateway, BD_PROVIDERS, type GatewayProvider } from '@/lib/payment-gateways'
 import { reservePendingPayment } from '@/lib/payment-gateways/settle'
 import { logger } from '@/lib/logger'
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
@@ -13,7 +13,11 @@ import { translateError } from '@/lib/i18n/api-messages'
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json()
-    const { token, amount } = body as { token: string; amount: number }
+    const { token, amount, provider } = body as { token: string; amount: number; provider?: string }
+    const requestedProvider =
+      provider && BD_PROVIDERS.includes(provider as GatewayProvider)
+        ? (provider as GatewayProvider)
+        : undefined
 
     if (!token) {
       return NextResponse.json(
@@ -44,7 +48,7 @@ export async function POST(req: NextRequest) {
             patient: {
               select: { firstName: true, lastName: true, email: true, phone: true },
             },
-            hospital: { select: { name: true } },
+            hospital: { select: { name: true, currency: true } },
           },
         },
       },
@@ -82,7 +86,7 @@ export async function POST(req: NextRequest) {
     const payAmount = Math.min(amount || balance, balance)
 
     // Get gateway for this hospital
-    const gatewayResult = await getGateway(link.hospitalId)
+    const gatewayResult = await getGateway(link.hospitalId, requestedProvider)
     if (!gatewayResult) {
       return NextResponse.json(
         { error: await translateError('Payment gateway is not configured') },
@@ -94,12 +98,13 @@ export async function POST(req: NextRequest) {
 
     const order = await gateway.createOrder({
       amount: payAmount,
-      currency: 'INR',
+      currency: link.invoice.hospital.currency,
       invoiceId: link.invoice.id,
       receipt: link.invoice.invoiceNo,
       customerName: `${link.invoice.patient.firstName} ${link.invoice.patient.lastName}`,
       customerEmail: link.invoice.patient.email || undefined,
       customerPhone: link.invoice.patient.phone,
+      returnToken: token,
     })
 
     // Reserve a PENDING payment so a webhook can settle this order even if the

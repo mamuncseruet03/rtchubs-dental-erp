@@ -13,7 +13,7 @@ import { defaultLocale, getLocaleDefaults, resolveLocale } from './config'
 
 export interface CurrencyFormatOptions {
   locale?: string
-  /** ISO 4217. Defaults to the locale's currency (INR for en-IN). */
+  /** ISO 4217. Defaults to the locale's currency (BDT for en-IN). */
   currency?: string
   minimumFractionDigits?: number
   maximumFractionDigits?: number
@@ -25,6 +25,14 @@ export interface DateFormatOptions extends Intl.DateTimeFormatOptions {
   locale?: string
   /** Returned when the input is missing or not a valid date. */
   fallback?: string
+}
+
+// Intl's default 'symbol' display prints some currencies as their ISO code in
+// English locales ("BDT 1,000"). 'narrowSymbol' gives the local glyph instead.
+const NARROW_SYMBOL_CURRENCIES = new Set(['BDT'])
+
+function currencyDisplayFor(currency: string): Intl.NumberFormatOptions['currencyDisplay'] {
+  return NARROW_SYMBOL_CURRENCIES.has(currency.toUpperCase()) ? 'narrowSymbol' : 'symbol'
 }
 
 function toNumber(amount: number | string | null | undefined): number | null {
@@ -57,6 +65,7 @@ export function formatCurrency(
     fallback = new Intl.NumberFormat(locale, {
       style: 'currency',
       currency,
+      currencyDisplay: currencyDisplayFor(currency),
       minimumFractionDigits,
       maximumFractionDigits,
     }).format(0),
@@ -68,6 +77,7 @@ export function formatCurrency(
   return new Intl.NumberFormat(locale, {
     style: 'currency',
     currency,
+    currencyDisplay: currencyDisplayFor(currency),
     minimumFractionDigits,
     maximumFractionDigits,
   }).format(value)
@@ -156,11 +166,15 @@ export function createFormatters(
   const resolved = resolveLocale(locale)
   const currency = currencyOverride || getLocaleDefaults(resolved).currency
 
-  // The bare currency symbol (e.g. ₹, $, €), derived from the locale+currency
+  // The bare currency symbol (e.g. ৳, $, €), derived from the locale+currency
   // via Intl, for places that need the glyph in a label rather than a formatted
   // amount. Falls back to the ISO code if no distinct symbol part is emitted.
   const currencySymbol =
-    new Intl.NumberFormat(resolved, { style: 'currency', currency })
+    new Intl.NumberFormat(resolved, {
+      style: 'currency',
+      currency,
+      currencyDisplay: currencyDisplayFor(currency),
+    })
       .formatToParts(0)
       .find((part) => part.type === 'currency')?.value || currency
 

@@ -5,7 +5,12 @@ import { resolvePublicLocale } from '@/lib/i18n/config'
 import enIN from '@/messages/en-IN.json'
 import enUS from '@/messages/en-US.json'
 import deDE from '@/messages/de-DE.json'
-import { PayPage } from './pay-page'
+import QRCode from 'qrcode'
+import { PayPage, type BdPaymentMethods } from './pay-page'
+import { getBdGatewayStatus } from '@/lib/payment-gateways'
+import { getBanglaQrMerchant } from '@/lib/bangla-qr/settings'
+import { buildBanglaQrPayload } from '@/lib/bangla-qr/emv'
+import { logger } from '@/lib/logger'
 
 // Static catalogues for the public pay page. It resolves its own locale from
 // the clinic + `?lang=` (anonymous visitor, no account to store a preference
@@ -22,10 +27,11 @@ export default async function PublicPayPage({
   searchParams,
 }: {
   params: Promise<{ token: string }>
-  searchParams: Promise<{ lang?: string | string[] }>
+  searchParams: Promise<{ lang?: string | string[]; payment?: string | string[] }>
 }) {
   const { token } = await params
-  const { lang } = await searchParams
+  const { lang, payment } = await searchParams
+  const returnStatus = Array.isArray(payment) ? payment[0] : payment
 
   // Look up the payment link
   const link = await prisma.paymentLink.findUnique({
@@ -58,7 +64,9 @@ export default async function PublicPayPage({
           address: true,
           city: true,
           state: true,
+          id: true,
           locale: true,
+          country: true,
           currency: true,
         },
       },
@@ -86,6 +94,32 @@ export default async function PublicPayPage({
   // It is never written anywhere — see resolvePublicLocale.
   const locale = resolvePublicLocale(link.hospital.locale, lang)
   const messages = CATALOGUES[locale] ?? enIN
+
+  // Bangladesh: offer bKash, SSLCommerz and Bangla QR side by side. Each shows
+  // as "not configured" until the clinic has entered its details.
+  let bdMethods: BdPaymentMethods | null = null
+  if (link.hospital.country === 'BD') {
+    const gateways = await getBdGatewayStatus(link.hospital.id)
+    let banglaQrSvg: string | null = null
+    const merchant = await getBanglaQrMerchant(link.hospital.id)
+    if (merchant && payableAmount > 0 && !isExpired && !isUsed && !isPaid) {
+      try {
+        const payload = buildBanglaQrPayload(merchant, {
+          amount: payableAmount,
+          billNumber: link.invoice.invoiceNo,
+        })
+        banglaQrSvg = await QRCode.toString(payload, { type: 'svg', margin: 1, width: 240 })
+      } catch (err) {
+        logger.error({ err }, 'Bangla QR could not be generated')
+      }
+    }
+    bdMethods = {
+      bkash: gateways.bkash,
+      sslcommerz: gateways.sslcommerz,
+      banglaQrConfigured: !!merchant,
+      banglaQrSvg,
+    }
+  }
 
   return (
     <NextIntlClientProvider locale={locale} messages={messages}>
@@ -117,6 +151,8 @@ export default async function PublicPayPage({
         isExpired={isExpired}
         isUsed={isUsed}
         isPaid={isPaid}
+        bdMethods={bdMethods}
+        returnStatus={returnStatus}
       />
     </NextIntlClientProvider>
   )

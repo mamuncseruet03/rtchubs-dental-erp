@@ -36,10 +36,10 @@ describe('Utils - cn (classnames merger)', () => {
 })
 
 describe('Utils - formatCurrency', () => {
-  it('should format positive amounts correctly in INR', () => {
+  it('should format positive amounts correctly in BDT (default)', () => {
     const result = formatCurrency(1000)
     expect(result).toContain('1,000')
-    expect(result).toMatch(/₹|INR/)
+    expect(result).toMatch(/৳|BDT/)
   })
 
   it('should format zero correctly', () => {

@@ -4,6 +4,7 @@ import { getAuthenticatedHospital } from '@/lib/api-helpers'
 import { randomBytes } from 'crypto'
 import { logger } from '@/lib/logger'
 import { translateError } from '@/lib/i18n/api-messages'
+import { getBanglaQrMerchant } from '@/lib/bangla-qr/settings'
 
 /**
  * POST: Generate a short-lived payment link for an invoice.
@@ -60,7 +61,10 @@ export async function POST(req: NextRequest) {
       select: { isEnabled: true },
     })
 
-    if (!gatewayConfig?.isEnabled) {
+    // A Bangladeshi clinic can take link payments through Bangla QR alone.
+    const banglaQrReady = !gatewayConfig?.isEnabled && !!(await getBanglaQrMerchant(hospitalId))
+
+    if (!gatewayConfig?.isEnabled && !banglaQrReady) {
       return NextResponse.json(
         {
           error: await translateError(

@@ -42,7 +42,7 @@ import {
   gstConfig,
   paymentTermsOptions,
 } from '@/lib/billing-utils'
-import { useClinicFormatters } from '@/components/i18n/clinic-locale-provider'
+import { useClinicFormatters, useClinicLocale } from '@/components/i18n/clinic-locale-provider'
 
 interface Patient {
   id: string
@@ -94,6 +94,7 @@ export function InvoiceEditor({ invoiceId }: { invoiceId?: string }) {
   const tInv = useTranslations('billing.invoice')
   const tEdit = useTranslations('billing.invoiceEdit')
   const { formatCurrency: fc } = useClinicFormatters()
+  const { country: clinicCountry, vatRate: clinicVatRate } = useClinicLocale()
   const formatCurrency = (amount: Parameters<typeof fc>[0]) =>
     fc(amount, { minimumFractionDigits: 2 })
 
@@ -130,7 +131,7 @@ export function InvoiceEditor({ invoiceId }: { invoiceId?: string }) {
   )
 
   // Calculated totals
-  const [totals, setTotals] = useState({
+  const [totals, setTotals] = useState<ReturnType<typeof calculateInvoiceTotals>>({
     subtotal: 0,
     discountAmount: 0,
     taxableAmount: 0,
@@ -139,6 +140,8 @@ export function InvoiceEditor({ invoiceId }: { invoiceId?: string }) {
     sgstAmount: 0,
     totalTax: 0,
     totalAmount: 0,
+    taxComponents: [],
+    taxAmount: 0,
   })
 
   // Fetch patients for search
@@ -252,10 +255,13 @@ export function InvoiceEditor({ invoiceId }: { invoiceId?: string }) {
         taxable: item.taxable,
       })),
       discountType,
-      discountValue
+      discountValue,
+      gstConfig.cgstRate,
+      gstConfig.sgstRate,
+      { country: clinicCountry, vatRate: clinicVatRate }
     )
     setTotals(calculated)
-  }, [items, discountType, discountValue])
+  }, [items, discountType, discountValue, clinicCountry, clinicVatRate])
 
   const selectPatient = (patient: Patient) => {
     setSelectedPatient(patient)
@@ -749,18 +755,15 @@ export function InvoiceEditor({ invoiceId }: { invoiceId?: string }) {
                     <span>-{formatCurrency(totals.discountAmount)}</span>
                   </div>
                 )}
-                <div className="flex justify-between text-sm">
-                  <span>
-                    {tInv('cgst')} ({gstConfig.cgstRate}%)
-                  </span>
-                  <span>{formatCurrency(totals.cgstAmount)}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span>
-                    {tInv('sgst')} ({gstConfig.sgstRate}%)
-                  </span>
-                  <span>{formatCurrency(totals.sgstAmount)}</span>
-                </div>
+                {/* One line per tax component: CGST + SGST (India), VAT (Bangladesh, EU)… */}
+                {totals.taxComponents.map((component) => (
+                  <div key={component.code} className="flex justify-between text-sm">
+                    <span>
+                      {component.label} ({component.rate}%)
+                    </span>
+                    <span>{formatCurrency(component.amount)}</span>
+                  </div>
+                ))}
                 <div className="flex justify-between font-bold text-lg border-t pt-2">
                   <span>{tInv('total')}</span>
                   <span className="text-primary">{formatCurrency(totals.totalAmount)}</span>

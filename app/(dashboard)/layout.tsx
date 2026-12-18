@@ -3,6 +3,7 @@ import { getServerSession } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { DashboardShell } from '@/components/layout/dashboard-shell'
 import { ClinicLocaleProvider } from '@/components/i18n/clinic-locale-provider'
+import { getClinicVatRate } from '@/lib/tax/clinic-rates'
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await getServerSession()
@@ -32,6 +33,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           plan: true,
           logo: true,
           currency: true,
+          country: true,
           onboardingCompleted: true,
         },
       })
@@ -60,7 +62,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
     : undefined
 
   return (
-    <ClinicLocaleProvider currency={hospital?.currency || 'INR'}>
+    <ClinicLocaleProvider
+      currency={hospital?.currency || 'BDT'}
+      country={hospital?.country || 'BD'}
+      vatRate={hospitalId ? await getClinicVatRate(hospitalId, hospital?.country) : undefined}
+    >
       <DashboardShell user={user} hospital={hospitalInfo}>
         {children}
       </DashboardShell>

@@ -46,7 +46,6 @@ import {
   FileText,
   Clock,
   AlertCircle,
-  IndianRupee,
   Banknote,
   Smartphone,
   Building2,
@@ -86,6 +85,7 @@ interface Invoice {
   status: string
   notes: string | null
   termsAndConditions: string | null
+  hospital?: { name: string; country: string | null; gstNumber: string | null } | null
   patient: {
     id: string
     patientId: string
@@ -346,6 +346,13 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
             <p className="text-muted-foreground">
               {t('createdOn', { date: formatDate(invoice.createdAt) })}
             </p>
+            {/* Seller tax registration: VAT BIN for Bangladesh, GSTIN for India. */}
+            {invoice.hospital?.gstNumber && (
+              <p className="text-sm text-muted-foreground" data-testid="seller-tax-id">
+                {invoice.hospital.country === 'BD' ? t('vatBin') : t('gstin')}:{' '}
+                <span className="font-medium text-foreground">{invoice.hospital.gstNumber}</span>
+              </p>
+            )}
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -760,7 +767,7 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
             <div className="space-y-2">
               <Label>{t('amount')}</Label>
               <div className="relative">
-                <IndianRupee className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Banknote className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   type="number"
                   value={paymentAmount}
