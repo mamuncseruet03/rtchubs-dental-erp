@@ -29,6 +29,7 @@ class ApiClient {
     _dio.interceptors.add(InterceptorsWrapper(
       onRequest: (options, handler) {
         options.baseUrl = Env.baseUrl;
+        options.headers['X-Client'] = 'mobile';
         final token = tokenProvider();
         if (token != null) options.headers['Authorization'] = 'Bearer $token';
         handler.next(options);

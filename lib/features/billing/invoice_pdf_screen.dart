@@ -26,7 +26,7 @@ class InvoicePdfScreen extends ConsumerWidget {
     final inv = invoice.value;
     final c = clinic.value;
     if (inv != null && c != null) {
-      return _InvoicePdfView(key: ValueKey('${inv.s('id')}-${inv.s('updatedAt')}'), invoice: inv, clinic: c);
+      return InvoicePdfView(key: ValueKey('${inv.s('id')}-${inv.s('updatedAt')}'), invoice: inv, clinic: c);
     }
 
     return Scaffold(
@@ -44,16 +44,19 @@ class InvoicePdfScreen extends ConsumerWidget {
   }
 }
 
-class _InvoicePdfView extends StatefulWidget {
-  const _InvoicePdfView({super.key, required this.invoice, required this.clinic});
+class InvoicePdfView extends StatefulWidget {
+  const InvoicePdfView({super.key, required this.invoice, required this.clinic, this.onBack});
   final Json invoice;
   final Json clinic;
 
+  /// Where the app bar back button goes; null uses the normal back stack.
+  final VoidCallback? onBack;
+
   @override
-  State<_InvoicePdfView> createState() => _InvoicePdfViewState();
+  State<InvoicePdfView> createState() => InvoicePdfViewState();
 }
 
-class _InvoicePdfViewState extends State<_InvoicePdfView> {
+class InvoicePdfViewState extends State<InvoicePdfView> {
   // Built once and reused by the preview, the Print button and the Download button.
   late final Future<Uint8List> _bytes = buildInvoicePdf(widget.invoice, widget.clinic, PdfPageFormat.a4);
   bool _busy = false;
@@ -95,6 +98,7 @@ class _InvoicePdfViewState extends State<_InvoicePdfView> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Invoice PDF'),
+        leading: widget.onBack == null ? null : BackButton(onPressed: widget.onBack),
         actions: [
           if (_busy)
             const Padding(
