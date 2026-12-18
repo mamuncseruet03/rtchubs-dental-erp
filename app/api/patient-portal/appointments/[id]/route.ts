@@ -14,9 +14,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   try {
     const { id } = await params
-    const body = (await req.json().catch(() => ({}))) as { action?: string; reason?: string }
+    const body = (await req.json().catch(() => ({}))) as { action?: string; reason?: string; date?: string; time?: string }
 
-    if (body.action !== 'cancel') {
+    if (body.action !== 'cancel' && body.action !== 'reschedule') {
       return NextResponse.json({ error: await translateError('Unsupported action') }, { status: 400 })
     }
 
@@ -33,6 +33,19 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
         { error: await translateError('This appointment can no longer be cancelled') },
         { status: 400 }
       )
+    }
+
+    if (body.action === 'reschedule') {
+      const { date, time } = body as { date?: string; time?: string }
+      if (!date || !time || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+        return NextResponse.json({ error: await translateError('Date and time are required') }, { status: 400 })
+      }
+      const moved = await prisma.appointment.update({
+        where: { id: appointment.id },
+        data: { scheduledDate: new Date(date), scheduledTime: time, status: 'SCHEDULED' },
+        select: { id: true, status: true, scheduledDate: true, scheduledTime: true },
+      })
+      return NextResponse.json({ success: true, appointment: moved })
     }
 
     const updated = await prisma.appointment.update({
