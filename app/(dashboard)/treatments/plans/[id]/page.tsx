@@ -133,6 +133,7 @@ export default function TreatmentPlanDetailPage({ params }: { params: Promise<{ 
   const tCategory = useTranslations('treatments.category')
   const fmt = useClinicFormatters()
   const tPlan = useTranslations('record.plan')
+  const tQuote = useTranslations('quotations')
   const tRecord = useTranslations('record.page')
   const tGender = useTranslations('patients.gender')
   const { toast } = useToast()
@@ -322,6 +323,15 @@ export default function TreatmentPlanDetailPage({ params }: { params: Promise<{ 
                 {t('cancelPlan')}
               </Button>
             </>
+          )}
+          {/* Doctors, who also see plans, have no access to billing. */}
+          {role === 'ADMIN' && plan.items.length > 0 && plan.status !== 'CANCELLED' && (
+            <Button asChild variant="outline">
+              <Link href={`/billing/quotations/new?planId=${plan.id}`}>
+                <FileText className="mr-2 h-4 w-4" />
+                {tQuote('fromPlan')}
+              </Link>
+            </Button>
           )}
           <Button variant="outline" onClick={() => window.print()}>
             <Printer className="h-4 w-4 mr-2" />

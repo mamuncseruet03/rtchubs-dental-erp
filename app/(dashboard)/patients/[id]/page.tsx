@@ -30,7 +30,11 @@ import { PatientActivity } from '@/components/patients/detail/activity'
 import { PatientDiagnosis, PatientPlans } from '@/components/patients/detail/clinical'
 import { ChartHistory } from '@/components/patients/detail/chart-history'
 import { PatientDocuments } from '@/components/patients/detail/documents'
-import { BillingTotals, PatientEstimates } from '@/components/patients/detail/estimates'
+import {
+  BillingTotals,
+  PatientEstimates,
+  PatientQuotations,
+} from '@/components/patients/detail/estimates'
 import {
   PatientAppointments,
   PatientInvoices,
@@ -53,6 +57,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { BILLING_ROLES } from '@/lib/quotation'
 import { useToast } from '@/hooks/use-toast'
 import { useSession } from '@/lib/auth-client'
 import type { SessionUser } from '@/components/schedule/types'
@@ -383,6 +388,7 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
           <Tabs value={view} onValueChange={(next) => open('administration', next)}>
             {views}
             <TabsContent value="estimates">
+              {role && BILLING_ROLES.includes(role) && <PatientQuotations patientId={patient.id} />}
               {clinical && <PatientEstimates patientId={patient.id} data={clinical} role={role} />}
             </TabsContent>
             <TabsContent value="billing">

@@ -77,6 +77,7 @@ model Hospital {
   procedures             Procedure[]
   medications            Medication[]
   invoices               Invoice[]
+  quotations             Quotation[]
   payments               Payment[]
   insuranceClaims        InsuranceClaim[]
   inventoryCategories    InventoryCategory[]
@@ -237,6 +238,8 @@ model User {
   hospital                  Hospital              @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
   staff                     Staff?
   patientNotes              PatientNote[]
+  quotations                Quotation[]
+  invoicesIssued            Invoice[]
   auditLogs                 AuditLog[]
   notifications             Notification[]
   sessions                  Session[]
@@ -569,6 +572,7 @@ model Patient {
   dentalChart        DentalChartEntry[]
   prescriptions      Prescription[]
   invoices           Invoice[]
+  quotations         Quotation[]
   documents          Document[]
   labOrders          LabOrder[]
   riskScores         PatientRiskScore[]
@@ -980,6 +984,7 @@ enum PatientNoteType {
 }
 
 model Procedure {
+  quotationItems  QuotationItem[]
   id              String            @id @default(cuid())
   hospitalId      String
   code            String
@@ -1049,6 +1054,7 @@ model TreatmentPlan {
   patient      Patient             @relation(fields: [patientId], references: [id])
   items        TreatmentPlanItem[]
   patientNotes PatientNote[]
+  quotations   Quotation[]
 
   @@unique([hospitalId, planNumber])
   @@index([hospitalId])
@@ -1268,6 +1274,10 @@ model Invoice {
   notes              String? @db.Text
   termsAndConditions String? @db.Text
 
+  // The quotation it was made from, if any, and who issued it.
+  quotationId String?
+  createdById String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -1278,12 +1288,16 @@ model Invoice {
   paymentLinks   PaymentLink[]
   paymentPlans   PaymentPlan[]
   insuranceClaim InsuranceClaim? @relation(fields: [insuranceClaimId], references: [id])
+  quotation      Quotation?      @relation(fields: [quotationId], references: [id], onDelete: SetNull)
+  createdBy      User?           @relation(fields: [createdById], references: [id], onDelete: SetNull)
 
   @@unique([hospitalId, invoiceNo])
   @@index([hospitalId])
   @@index([patientId])
   @@index([status])
   @@index([createdAt])
+  @@index([quotationId])
+  @@index([createdById])
 }
 
 model InvoiceItem {
@@ -1387,6 +1401,93 @@ model InsuranceClaim {
 enum DiscountType {
   PERCENTAGE
   FIXED
+}
+
+enum QuotationStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  REJECTED
+  CANCELLED
+}
+
+// What the clinic offers to do, and for how much. Only a draft can be changed;
+// after that a new version is made, under the same number.
+model Quotation {
+  id              String  @id @default(cuid())
+  hospitalId      String
+  quotationNo     String
+  version         Int     @default(1)
+  patientId       String
+  treatmentPlanId String?
+  createdById     String?
+
+  status     QuotationStatus @default(DRAFT)
+  validFrom  DateTime        @db.Date
+  validUntil DateTime?       @db.Date
+
+  subtotal       Decimal       @db.Decimal(10, 2)
+  // On the whole, on top of what each line has. discountAmount is both.
+  discountType   DiscountType?
+  discountValue  Decimal       @default(0) @db.Decimal(10, 2)
+  discountAmount Decimal       @default(0) @db.Decimal(10, 2)
+  taxComponents  Json?
+  taxAmount      Decimal       @default(0) @db.Decimal(10, 2)
+  totalAmount    Decimal       @db.Decimal(10, 2)
+
+  patientNotes  String? @db.Text
+  internalNotes String? @db.Text
+
+  // The patient's page, for whoever has the link and the phone number.
+  publicToken String? @unique
+
+  sentAt          DateTime?
+  answeredAt      DateTime?
+  // STAFF or LINK: where the answer was given.
+  answeredVia     String?
+  signedBy        String?
+  signedRelation  String?
+  rejectionReason String?   @db.Text
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  hospital      Hospital        @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  patient       Patient         @relation(fields: [patientId], references: [id])
+  treatmentPlan TreatmentPlan?  @relation(fields: [treatmentPlanId], references: [id], onDelete: SetNull)
+  createdBy     User?           @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  items         QuotationItem[]
+  invoices      Invoice[]
+
+  @@unique([hospitalId, quotationNo, version])
+  @@index([patientId])
+  @@index([treatmentPlanId])
+  @@index([createdById])
+}
+
+model QuotationItem {
+  id          String  @id @default(cuid())
+  quotationId String
+  procedureId String?
+  // The line of a treatment plan it came from, if any.
+  planItemId  String?
+
+  sortOrder      Int           @default(0)
+  description    String
+  toothNumbers   String?
+  quantity       Int           @default(1)
+  unitPrice      Decimal       @db.Decimal(10, 2)
+  discountType   DiscountType?
+  discountValue  Decimal       @default(0) @db.Decimal(10, 2)
+  discountAmount Decimal       @default(0) @db.Decimal(10, 2)
+  amount         Decimal       @db.Decimal(10, 2)
+  taxable        Boolean       @default(true)
+
+  quotation Quotation  @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+  procedure Procedure? @relation(fields: [procedureId], references: [id], onDelete: SetNull)
+
+  @@index([quotationId])
+  @@index([procedureId])
 }
 
 enum InvoiceStatus {

@@ -4,64 +4,45 @@ import { useState, useEffect, use } from 'react'
 import { useTranslations } from 'next-intl'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import { Badge } from '@/components/ui/badge'
-import { Separator } from '@/components/ui/separator'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
-import { Skeleton } from '@/components/ui/skeleton'
-import {
-  ArrowLeft,
-  User,
-  Phone,
-  Mail,
-  MapPin,
-  Printer,
-  CreditCard,
-  FileText,
-  Clock,
   AlertCircle,
-  Banknote,
-  Smartphone,
-  Building2,
-  Share2,
-  Check,
+  ArrowLeft,
+  CreditCard,
+  Edit,
   Loader2,
+  Mail,
+  MoreHorizontal,
+  Printer,
+  Share2,
 } from 'lucide-react'
 import {
-  invoiceStatusConfig,
-  paymentMethodConfig,
-  paymentStatusConfig,
-  getDueDays,
-  numberToWords,
-} from '@/lib/billing-utils'
-import { useClinicFormatters } from '@/components/i18n/clinic-locale-provider'
+  BillCard,
+  BillLines,
+  BillPrint,
+  BillTotalsList,
+  Facts,
+  Rows,
+  type Letterhead,
+} from '@/components/billing/bill-parts'
+import { CollectDialog } from '@/components/billing/collect-dialog'
 import { PaymentCheckout } from '@/components/billing/payment-checkout'
+import { useClinicFormatters } from '@/components/i18n/clinic-locale-provider'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { Skeleton } from '@/components/ui/skeleton'
+import { useToast } from '@/hooks/use-toast'
+import {
+  getDueDays,
+  invoiceStatusConfig,
+  numberToWords,
+  paymentStatusConfig,
+} from '@/lib/billing-utils'
 
 interface Invoice {
   id: string
@@ -85,7 +66,13 @@ interface Invoice {
   status: string
   notes: string | null
   termsAndConditions: string | null
-  hospital?: { name: string; country: string | null; gstNumber: string | null } | null
+  hospital?: Letterhead | null
+  createdBy?: { name: string } | null
+  quotation?: {
+    id: string
+    quotationNo: string
+    treatmentPlan: { id: string; planNumber: string } | null
+  } | null
   patient: {
     id: string
     patientId: string
@@ -152,11 +139,10 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
   const showPaymentDialog = searchParams.get('action') === 'payment'
 
   const t = useTranslations('billing.invoiceDetail')
-  const tInv = useTranslations('billing.invoice')
-  const tBillTo = useTranslations('record.billing')
   const tStatus = useTranslations('billing.status')
   const tMethods = useTranslations('billing.paymentMethods')
-  const tCommon = useTranslations('common')
+  const tQuote = useTranslations('quotations')
+  const { toast } = useToast()
   const { formatDate, formatCurrency: fc, currency, locale } = useClinicFormatters()
   const formatCurrency = (amount: Parameters<typeof fc>[0]) =>
     fc(amount, { minimumFractionDigits: 2 })
@@ -165,14 +151,8 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
   const [invoice, setInvoice] = useState<Invoice | null>(null)
   const [error, setError] = useState('')
 
-  // Payment dialog state
   const [paymentDialogOpen, setPaymentDialogOpen] = useState(showPaymentDialog)
-  const [paymentSubmitting, setPaymentSubmitting] = useState(false)
-  const [paymentAmount, setPaymentAmount] = useState('')
-  const [paymentMethod, setPaymentMethod] = useState('')
-  const [paymentDate, setPaymentDate] = useState(new Date().toISOString().split('T')[0])
-  const [transactionId, setTransactionId] = useState('')
-  const [paymentNotes, setPaymentNotes] = useState('')
+  const [emailing, setEmailing] = useState(false)
 
   // Payment link state
   const [linkLoading, setLinkLoading] = useState(false)
@@ -185,8 +165,6 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
       if (!response.ok) throw new Error('Failed to fetch invoice')
       const data = await response.json()
       setInvoice(data)
-      // Set default payment amount to balance
-      setPaymentAmount(String(Number(data.balanceAmount)))
     } catch (error) {
       console.error('Error fetching invoice:', error)
       setError(t('errLoad'))
@@ -199,49 +177,20 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
     fetchInvoice()
   }, [id])
 
-  const handleRecordPayment = async () => {
-    if (!paymentAmount || Number(paymentAmount) <= 0) {
-      setError(t('errAmount'))
-      return
-    }
-    if (!paymentMethod) {
-      setError(t('errMethod'))
-      return
-    }
-
+  const sendEmail = async () => {
+    setEmailing(true)
     try {
-      setPaymentSubmitting(true)
-      setError('')
-
-      const response = await fetch(`/api/invoices/${id}/payments`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          amount: Number(paymentAmount),
-          paymentMethod,
-          paymentDate,
-          transactionId: transactionId || undefined,
-          notes: paymentNotes || undefined,
-        }),
+      const res = await fetch(`/api/invoices/${id}/email`, { method: 'POST' })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || tQuote('failed'))
+      toast({ title: tQuote('email.sent') })
+    } catch (err) {
+      toast({
+        variant: 'destructive',
+        title: err instanceof Error ? err.message : tQuote('failed'),
       })
-
-      if (!response.ok) {
-        const data = await response.json()
-        throw new Error(data.error || 'Failed to record payment')
-      }
-
-      setPaymentDialogOpen(false)
-      fetchInvoice()
-
-      // Reset form
-      setPaymentAmount('')
-      setPaymentMethod('')
-      setTransactionId('')
-      setPaymentNotes('')
-    } catch (error: any) {
-      setError(error.message)
     } finally {
-      setPaymentSubmitting(false)
+      setEmailing(false)
     }
   }
 
@@ -278,31 +227,7 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
     return <Badge className={`${config.bgColor} ${config.color} border-0`}>{label}</Badge>
   }
 
-  const getPaymentStatusBadge = (status: string) => {
-    const config = paymentStatusConfig[status as keyof typeof paymentStatusConfig] || {
-      label: status,
-      color: 'text-muted-foreground',
-      bgColor: 'bg-muted',
-    }
-    return <Badge className={`${config.bgColor} ${config.color} border-0`}>{config.label}</Badge>
-  }
-
-  const getPaymentMethodIcon = (method: string) => {
-    switch (method) {
-      case 'CASH':
-        return <Banknote className="h-4 w-4" />
-      case 'CARD':
-        return <CreditCard className="h-4 w-4" />
-      case 'UPI':
-        return <Smartphone className="h-4 w-4" />
-      case 'BANK_TRANSFER':
-        return <Building2 className="h-4 w-4" />
-      default:
-        return <CreditCard className="h-4 w-4" />
-    }
-  }
-
-  if (loading) {
+  if (loading && !invoice) {
     return (
       <div className="space-y-6">
         <Skeleton className="h-8 w-64" />
@@ -333,24 +258,64 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
 
   const dueDays = getDueDays(invoice.dueDate)
 
+  const { patient, quotation } = invoice
+  const patientName = `${patient.firstName} ${patient.lastName}`
+  const plan = quotation?.treatmentPlan
+  const payable = ['PENDING', 'PARTIALLY_PAID', 'OVERDUE'].includes(invoice.status)
+  const lines = invoice.items.map((item) => ({
+    ...item,
+    toothNumbers: item.treatment?.toothNumbers,
+    detail: item.treatment
+      ? [
+          item.treatment.treatmentNo,
+          item.treatment.doctor &&
+            `Dr. ${item.treatment.doctor.firstName} ${item.treatment.doctor.lastName}`,
+        ]
+          .filter(Boolean)
+          .join(' · ')
+      : undefined,
+  }))
+  const totals = {
+    subtotal: invoice.subtotal,
+    discountAmount: invoice.discountAmount,
+    tax: invoice.taxComponents?.length
+      ? invoice.taxComponents
+      : (['CGST', 'SGST'] as const).map((code) => ({
+          code,
+          label: code,
+          rate: Number(code === 'CGST' ? invoice.cgstRate : invoice.sgstRate),
+          amount: Number(code === 'CGST' ? invoice.cgstAmount : invoice.sgstAmount),
+        })),
+    totalAmount: invoice.totalAmount,
+    paidAmount: invoice.paidAmount,
+    balanceAmount: invoice.balanceAmount,
+  }
+  const words = numberToWords(Number(invoice.totalAmount), { currency, locale })
+  const quotationLink = quotation && (
+    <Link href={`/billing/quotations/${quotation.id}`} className="text-primary hover:underline">
+      {quotation.quotationNo}
+    </Link>
+  )
+
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <Link href="/billing/invoices">
-            <Button variant="ghost" size="icon">
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
-          </Link>
+      <div>
+        <Link
+          href="/billing/invoices"
+          className="mb-3 inline-flex items-center gap-2 text-sm hover:underline"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          {tQuote('invoices')}
+        </Link>
+        <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <h1 className="text-3xl font-bold tracking-tight">{invoice.invoiceNo}</h1>
               {getStatusBadge(invoice.status)}
             </div>
-            <p className="text-muted-foreground">
-              {t('createdOn', { date: formatDate(invoice.createdAt) })}
-            </p>
+            <Link href={`/patients/${patient.id}`} className="text-primary hover:underline">
+              {patientName}
+            </Link>
             {/* Seller tax registration: VAT BIN for Bangladesh, GSTIN for India. */}
             {invoice.hospital?.gstNumber && (
               <p className="text-sm text-muted-foreground" data-testid="seller-tax-id">
@@ -359,498 +324,230 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
               </p>
             )}
           </div>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={() => window.print()}>
-            <Printer className="h-4 w-4 mr-2" />
-            {t('print')}
-          </Button>
-          {['PENDING', 'PARTIALLY_PAID', 'OVERDUE'].includes(invoice.status) && (
-            <>
-              <PaymentCheckout
-                invoiceId={invoice.id}
-                amount={Number(invoice.balanceAmount)}
-                invoiceNo={invoice.invoiceNo}
-                patientName={`${invoice.patient.firstName} ${invoice.patient.lastName}`}
-                onSuccess={fetchInvoice}
-              />
-              <Button onClick={() => setPaymentDialogOpen(true)}>
-                <CreditCard className="h-4 w-4 mr-2" />
-                {t('recordPayment')}
+          <div className="flex flex-wrap gap-2">
+            {!['DRAFT', 'CANCELLED'].includes(invoice.status) && (
+              <Button variant="outline" onClick={sendEmail} disabled={emailing}>
+                {emailing ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <Mail className="mr-2 h-4 w-4" />
+                )}
+                {t('sendEmail')}
               </Button>
-            </>
-          )}
+            )}
+            {payable && (
+              <>
+                <PaymentCheckout
+                  invoiceId={invoice.id}
+                  amount={Number(invoice.balanceAmount)}
+                  invoiceNo={invoice.invoiceNo}
+                  patientName={patientName}
+                  onSuccess={fetchInvoice}
+                />
+                <Button onClick={() => setPaymentDialogOpen(true)}>
+                  <CreditCard className="mr-2 h-4 w-4" />
+                  {t('recordPayment')}
+                </Button>
+              </>
+            )}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" aria-label={tQuote('more')}>
+                  <MoreHorizontal className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => window.print()}>
+                  <Printer className="mr-2 h-4 w-4" />
+                  {tQuote('print')}
+                </DropdownMenuItem>
+                {invoice.status === 'DRAFT' && (
+                  <DropdownMenuItem asChild>
+                    <Link href={`/billing/invoices/${id}/edit`}>
+                      <Edit className="mr-2 h-4 w-4" />
+                      {tQuote('edit')}
+                    </Link>
+                  </DropdownMenuItem>
+                )}
+                {payable && (
+                  <DropdownMenuItem onClick={handleSharePaymentLink} disabled={linkLoading}>
+                    <Share2 className="mr-2 h-4 w-4" />
+                    {linkCopied ? t('linkCopied') : t('sharePaymentLink')}
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </div>
       </div>
 
-      {error && (
-        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg flex items-center gap-2">
-          <AlertCircle className="h-4 w-4" />
-          {error}
+      {(error || linkCopied) && (
+        <div
+          role="status"
+          className={`flex items-center gap-2 rounded-lg border px-4 py-3 ${error ? 'border-red-200 bg-red-50 text-red-700' : 'border-green-200 bg-green-50 text-green-800'}`}
+        >
+          {error && <AlertCircle className="h-4 w-4" />}
+          {error || t('linkCopied')}
         </div>
       )}
 
       <div className="grid gap-6 lg:grid-cols-3">
-        {/* Main Content */}
-        <div className="lg:col-span-2 space-y-6">
-          {/* Patient Info */}
-          <Card>
-            <CardHeader>
-              <CardTitle>{t('billTo')}</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="flex items-start gap-4">
-                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
-                  <User className="h-6 w-6 text-primary" />
-                </div>
-                <div className="flex-1">
-                  <div className="font-semibold text-lg">
-                    {invoice.patient.billingName ||
-                      `${invoice.patient.firstName} ${invoice.patient.lastName}`}
-                  </div>
-                  <div className="text-sm text-muted-foreground">
-                    {invoice.patient.billingName &&
-                      `${invoice.patient.firstName} ${invoice.patient.lastName} · `}
-                    {t('patientId', { id: invoice.patient.patientId })}
-                  </div>
-                  {invoice.patient.billingTaxId && (
-                    <div className="text-sm">
-                      {tBillTo('billingTaxId')}: {invoice.patient.billingTaxId}
+        <div className="space-y-6 lg:col-span-2">
+          <BillCard title={tQuote('details')}>
+            <Facts
+              facts={[
+                [t('invoiceDate'), formatDate(invoice.createdAt)],
+                [t('dueDate'), invoice.dueDate && formatDate(invoice.dueDate)],
+                [tQuote('billingName'), patient.billingName || patientName],
+                [tQuote('taxId'), patient.billingTaxId],
+                [tQuote('one'), quotationLink],
+                [
+                  tQuote('plan'),
+                  plan && (
+                    <Link
+                      href={`/treatments/plans/${plan.id}`}
+                      className="text-primary hover:underline"
+                    >
+                      {plan.planNumber}
+                    </Link>
+                  ),
+                ],
+                [tQuote('phone'), patient.phone],
+                [tQuote('emailLabel'), patient.billingEmail || patient.email],
+                [
+                  tQuote('address'),
+                  patient.billingAddress ||
+                    [patient.address, patient.city, patient.state, patient.pincode]
+                      .filter(Boolean)
+                      .join(', '),
+                ],
+              ]}
+            />
+          </BillCard>
+          <BillCard title={t('items')}>
+            <BillLines lines={lines} subtotal={invoice.subtotal} />
+          </BillCard>
+          <BillCard title={tQuote('received')}>
+            {invoice.payments.length === 0 ? (
+              <p className="text-muted-foreground">{tQuote('noneReceived')}</p>
+            ) : (
+              <ul className="divide-y">
+                {invoice.payments.map((payment) => (
+                  <li
+                    key={payment.id}
+                    className="flex items-start justify-between gap-4 py-3 first:pt-0 last:pb-0"
+                  >
+                    <div>
+                      <p className="font-medium">{formatCurrency(payment.amount)}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {formatDate(payment.paymentDate)} ·{' '}
+                        {tMethods.has(payment.paymentMethod)
+                          ? tMethods(payment.paymentMethod)
+                          : payment.paymentMethod}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {payment.paymentNo}
+                        {payment.transactionId && ` · ${t('txn', { id: payment.transactionId })}`}
+                      </p>
                     </div>
-                  )}
-                  <div className="mt-2 space-y-1 text-sm">
-                    <div className="flex items-center gap-2">
-                      <Phone className="h-4 w-4 text-muted-foreground" />
-                      {invoice.patient.phone}
-                    </div>
-                    {(invoice.patient.billingEmail || invoice.patient.email) && (
-                      <div className="flex items-center gap-2">
-                        <Mail className="h-4 w-4 text-muted-foreground" />
-                        {invoice.patient.billingEmail || invoice.patient.email}
-                      </div>
-                    )}
-                    {invoice.patient.billingAddress ? (
-                      <div className="flex items-center gap-2">
-                        <MapPin className="h-4 w-4 text-muted-foreground" />
-                        {invoice.patient.billingAddress}
-                      </div>
-                    ) : (
-                      invoice.patient.address && (
-                        <div className="flex items-center gap-2">
-                          <MapPin className="h-4 w-4 text-muted-foreground" />
-                          {invoice.patient.address}
-                          {invoice.patient.city && `, ${invoice.patient.city}`}
-                          {invoice.patient.state && `, ${invoice.patient.state}`}
-                          {invoice.patient.pincode && ` - ${invoice.patient.pincode}`}
-                        </div>
-                      )
-                    )}
-                  </div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Invoice Items */}
-          <Card>
-            <CardHeader>
-              <CardTitle>{t('items')}</CardTitle>
-            </CardHeader>
-            <CardContent className="p-0 overflow-x-auto">
-              <Table className="min-w-[700px]">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-[50%]">{t('cols.description')}</TableHead>
-                    <TableHead className="text-center">{t('cols.qty')}</TableHead>
-                    <TableHead className="text-right">{t('cols.unitPrice')}</TableHead>
-                    <TableHead className="text-right">{t('cols.amount')}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {invoice.items.map((item) => (
-                    <TableRow key={item.id}>
-                      <TableCell>
-                        <div className="font-medium">{item.description}</div>
-                        {item.treatment && (
-                          <div className="text-sm text-muted-foreground">
-                            {item.treatment.treatmentNo}
-                            {item.treatment.doctor && (
-                              <>
-                                {' '}
-                                • Dr. {item.treatment.doctor.firstName}{' '}
-                                {item.treatment.doctor.lastName}
-                              </>
-                            )}
-                          </div>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-center">{item.quantity}</TableCell>
-                      <TableCell className="text-right">{formatCurrency(item.unitPrice)}</TableCell>
-                      <TableCell className="text-right font-medium">
-                        {formatCurrency(item.amount)}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-
-              {/* Totals */}
-              <div className="border-t p-4">
-                <div className="flex justify-end">
-                  <div className="w-64 space-y-2">
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">{tInv('subtotal')}</span>
-                      <span>{formatCurrency(invoice.subtotal)}</span>
-                    </div>
-                    {Number(invoice.discountAmount) > 0 && (
-                      <div className="flex justify-between text-green-600">
-                        <span>{tInv('discount')}</span>
-                        <span>-{formatCurrency(invoice.discountAmount)}</span>
-                      </div>
-                    )}
-                    {(invoice.taxComponents && invoice.taxComponents.length > 0
-                      ? invoice.taxComponents
-                      : [
-                          {
-                            code: 'CGST',
-                            label: 'CGST',
-                            rate: Number(invoice.cgstRate),
-                            amount: Number(invoice.cgstAmount),
-                          },
-                          {
-                            code: 'SGST',
-                            label: 'SGST',
-                            rate: Number(invoice.sgstRate),
-                            amount: Number(invoice.sgstAmount),
-                          },
-                        ]
-                    ).map((component) => {
-                      const key = component.code.toLowerCase()
-                      return (
-                        <div key={component.code} className="flex justify-between text-sm">
-                          <span className="text-muted-foreground">
-                            {tInv.has(key) ? tInv(key) : component.label} ({component.rate}%)
-                          </span>
-                          <span>{formatCurrency(component.amount)}</span>
-                        </div>
-                      )
-                    })}
-                    <Separator />
-                    <div className="flex justify-between font-bold text-lg">
-                      <span>{tInv('total')}</span>
-                      <span>{formatCurrency(invoice.totalAmount)}</span>
-                    </div>
-                    <div className="flex justify-between text-green-600">
-                      <span>{t('paid')}</span>
-                      <span>{formatCurrency(invoice.paidAmount)}</span>
-                    </div>
-                    <div className="flex justify-between font-bold">
-                      <span>{t('balanceDue')}</span>
-                      <span className={Number(invoice.balanceAmount) > 0 ? 'text-red-600' : ''}>
-                        {formatCurrency(invoice.balanceAmount)}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Amount in Words */}
-          <Card>
-            <CardContent className="py-4">
-              <div className="text-sm">
-                <span className="text-muted-foreground">{tInv('amountInWords')}: </span>
-                <span className="font-medium">
-                  {numberToWords(Number(invoice.totalAmount), { currency, locale })}
-                </span>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Payment History */}
-          {invoice.payments.length > 0 && (
-            <Card>
-              <CardHeader>
-                <CardTitle>{t('paymentHistory')}</CardTitle>
-              </CardHeader>
-              <CardContent className="p-0 overflow-x-auto">
-                <Table className="min-w-[700px]">
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t('payCols.payment')}</TableHead>
-                      <TableHead>{t('payCols.date')}</TableHead>
-                      <TableHead>{t('payCols.method')}</TableHead>
-                      <TableHead className="text-right">{t('payCols.amount')}</TableHead>
-                      <TableHead>{t('payCols.status')}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {invoice.payments.map((payment) => (
-                      <TableRow key={payment.id}>
-                        <TableCell>
-                          <div className="font-medium">{payment.paymentNo}</div>
-                          {payment.transactionId && (
-                            <div className="text-sm text-muted-foreground">
-                              {t('txn', { id: payment.transactionId })}
-                            </div>
-                          )}
-                        </TableCell>
-                        <TableCell>{formatDate(payment.paymentDate)}</TableCell>
-                        <TableCell>
-                          <div className="flex items-center gap-2">
-                            {getPaymentMethodIcon(payment.paymentMethod)}
-                            {tMethods.has(payment.paymentMethod)
-                              ? tMethods(payment.paymentMethod)
-                              : paymentMethodConfig[
-                                  payment.paymentMethod as keyof typeof paymentMethodConfig
-                                ]?.label || payment.paymentMethod}
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-right font-medium">
-                          {formatCurrency(payment.amount)}
-                        </TableCell>
-                        <TableCell>{getPaymentStatusBadge(payment.status)}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
-          )}
-
-          {/* Notes & Terms */}
-          {(invoice.notes || invoice.termsAndConditions) && (
-            <Card>
-              <CardContent className="py-4 space-y-4">
-                {invoice.notes && (
-                  <div>
-                    <div className="text-sm font-medium text-muted-foreground mb-1">
-                      {t('notes')}
-                    </div>
-                    <p className="text-sm">{invoice.notes}</p>
-                  </div>
-                )}
-                {invoice.termsAndConditions && (
-                  <div>
-                    <div className="text-sm font-medium text-muted-foreground mb-1">
-                      {t('terms')}
-                    </div>
-                    <p className="text-sm whitespace-pre-line">{invoice.termsAndConditions}</p>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          )}
+                    <Badge
+                      className={`border-0 ${paymentStatusConfig[payment.status as keyof typeof paymentStatusConfig]?.bgColor ?? 'bg-muted'} ${paymentStatusConfig[payment.status as keyof typeof paymentStatusConfig]?.color ?? 'text-muted-foreground'}`}
+                    >
+                      {tQuote.has(`paymentStatus.${payment.status}`)
+                        ? tQuote(`paymentStatus.${payment.status}`)
+                        : payment.status}
+                    </Badge>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </BillCard>
         </div>
 
-        {/* Sidebar */}
         <div className="space-y-6">
-          {/* Status Card */}
-          <Card>
-            <CardHeader>
-              <CardTitle>{t('invoiceStatus')}</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">{t('status')}</span>
-                {getStatusBadge(invoice.status)}
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">{t('invoiceDate')}</span>
-                <span>{formatDate(invoice.createdAt)}</span>
-              </div>
-              {invoice.dueDate && (
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">{t('dueDate')}</span>
-                  <div className="text-right">
-                    <div>{formatDate(invoice.dueDate)}</div>
-                    {dueDays.isOverdue && invoice.status !== 'PAID' && (
-                      <div className="text-xs text-red-600 flex items-center justify-end gap-1">
-                        <Clock className="h-3 w-3" />
-                        {dueDays.label}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-              <Separator />
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">{t('totalAmount')}</span>
-                <span className="font-semibold">{formatCurrency(invoice.totalAmount)}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">{t('amountPaid')}</span>
-                <span className="text-green-600 font-semibold">
-                  {formatCurrency(invoice.paidAmount)}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">{t('balanceDue')}</span>
-                <span
-                  className={`font-semibold ${Number(invoice.balanceAmount) > 0 ? 'text-red-600' : ''}`}
-                >
-                  {formatCurrency(invoice.balanceAmount)}
-                </span>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Insurance Claim */}
+          <BillCard title={tQuote('summary')}>
+            <BillTotalsList totals={totals} />
+            <p className="mt-4 border-t pt-3 text-sm text-muted-foreground">{words}</p>
+          </BillCard>
+          <BillCard title={t('invoiceStatus')}>
+            <Rows
+              rows={[
+                [t('status'), getStatusBadge(invoice.status)],
+                [t('invoiceDate'), formatDate(invoice.createdAt)],
+                [
+                  t('dueDate'),
+                  invoice.dueDate && (
+                    <>
+                      {formatDate(invoice.dueDate)}
+                      {payable && dueDays.isOverdue && (
+                        <span className="block text-xs text-red-700">{dueDays.label}</span>
+                      )}
+                    </>
+                  ),
+                ],
+                [tQuote('issuedBy'), invoice.createdBy?.name],
+                [tQuote('one'), quotationLink],
+              ]}
+            />
+          </BillCard>
           {invoice.insuranceClaim && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <FileText className="h-5 w-5" />
-                  {t('insuranceClaim')}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">{t('claimNumber')}</span>
-                  <span className="font-medium">{invoice.insuranceClaim.claimNumber}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">{t('status')}</span>
-                  <Badge>{invoice.insuranceClaim.status}</Badge>
-                </div>
-                {invoice.insuranceClaim.approvedAmount && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground">{t('approved')}</span>
-                    <span className="font-medium text-green-600">
-                      {formatCurrency(invoice.insuranceClaim.approvedAmount)}
-                    </span>
+            <BillCard title={t('insuranceClaim')}>
+              <Rows
+                rows={[
+                  [t('claimNumber'), invoice.insuranceClaim.claimNumber],
+                  [t('status'), <Badge key="status">{invoice.insuranceClaim.status}</Badge>],
+                  [
+                    t('approved'),
+                    invoice.insuranceClaim.approvedAmount &&
+                      formatCurrency(invoice.insuranceClaim.approvedAmount),
+                  ],
+                ]}
+              />
+            </BillCard>
+          )}
+          {(invoice.notes || invoice.termsAndConditions) && (
+            <BillCard title={t('notes')}>
+              <div className="space-y-4 text-sm">
+                {invoice.notes && <p className="whitespace-pre-line">{invoice.notes}</p>}
+                {invoice.termsAndConditions && (
+                  <div>
+                    <p className="text-muted-foreground">{t('terms')}</p>
+                    <p className="whitespace-pre-line">{invoice.termsAndConditions}</p>
                   </div>
                 )}
-              </CardContent>
-            </Card>
+              </div>
+            </BillCard>
           )}
-
-          {/* Quick Actions */}
-          <Card>
-            <CardHeader>
-              <CardTitle>{t('actionsTitle')}</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              {['PENDING', 'PARTIALLY_PAID', 'OVERDUE'].includes(invoice.status) && (
-                <Button
-                  variant="outline"
-                  className="w-full justify-start"
-                  onClick={handleSharePaymentLink}
-                  disabled={linkLoading}
-                >
-                  {linkLoading ? (
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  ) : linkCopied ? (
-                    <Check className="h-4 w-4 mr-2 text-green-500" />
-                  ) : (
-                    <Share2 className="h-4 w-4 mr-2" />
-                  )}
-                  {linkCopied ? t('linkCopied') : t('sharePaymentLink')}
-                </Button>
-              )}
-              <Button
-                variant="outline"
-                className="w-full justify-start"
-                onClick={() => window.print()}
-              >
-                <Printer className="h-4 w-4 mr-2" />
-                {t('printInvoice')}
-              </Button>
-              {invoice.patient.email && (
-                <Button variant="outline" className="w-full justify-start">
-                  <Mail className="h-4 w-4 mr-2" />
-                  {t('sendEmail')}
-                </Button>
-              )}
-              <Link href={`/patients/${invoice.patient.id}`} className="block">
-                <Button variant="outline" className="w-full justify-start">
-                  <User className="h-4 w-4 mr-2" />
-                  {t('viewPatient')}
-                </Button>
-              </Link>
-            </CardContent>
-          </Card>
         </div>
       </div>
 
-      {/* Payment Dialog */}
-      <Dialog open={paymentDialogOpen} onOpenChange={setPaymentDialogOpen}>
-        <DialogContent className="sm:max-w-[425px]">
-          <DialogHeader>
-            <DialogTitle>{t('recordPayment')}</DialogTitle>
-            <DialogDescription>
-              {t('recordPaymentDesc', { invoiceNo: invoice.invoiceNo })}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-4 py-4">
-            <div className="space-y-2">
-              <Label>{t('amount')}</Label>
-              <div className="relative">
-                <Banknote className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  type="number"
-                  value={paymentAmount}
-                  onChange={(e) => setPaymentAmount(e.target.value)}
-                  className="pl-9"
-                  max={Number(invoice.balanceAmount)}
-                />
-              </div>
-              <p className="text-sm text-muted-foreground">
-                {t('balanceDueAmount', { amount: formatCurrency(invoice.balanceAmount) })}
-              </p>
-            </div>
-            <div className="space-y-2">
-              <Label>{t('paymentMethod')}</Label>
-              <Select value={paymentMethod} onValueChange={setPaymentMethod}>
-                <SelectTrigger>
-                  <SelectValue placeholder={t('selectMethod')} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="CASH">{tMethods('CASH')}</SelectItem>
-                  <SelectItem value="CARD">{tMethods('CARD')}</SelectItem>
-                  <SelectItem value="UPI">{tMethods('UPI')}</SelectItem>
-                  <SelectItem value="BANK_TRANSFER">{tMethods('BANK_TRANSFER')}</SelectItem>
-                  <SelectItem value="CHEQUE">{tMethods('CHEQUE')}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label>{t('paymentDate')}</Label>
-              <Input
-                type="date"
-                value={paymentDate}
-                onChange={(e) => setPaymentDate(e.target.value)}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>{t('transactionId')}</Label>
-              <Input
-                value={transactionId}
-                onChange={(e) => setTransactionId(e.target.value)}
-                placeholder={t('transactionPlaceholder')}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>{t('notesOptional')}</Label>
-              <Textarea
-                value={paymentNotes}
-                onChange={(e) => setPaymentNotes(e.target.value)}
-                placeholder={t('notesPlaceholder')}
-                rows={2}
-              />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setPaymentDialogOpen(false)}>
-              {tCommon('actions.cancel')}
-            </Button>
-            <Button onClick={handleRecordPayment} disabled={paymentSubmitting}>
-              {paymentSubmitting ? t('recording') : t('recordPayment')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <CollectDialog
+        open={paymentDialogOpen && payable}
+        onOpenChange={setPaymentDialogOpen}
+        number={invoice.invoiceNo}
+        due={Number(invoice.balanceAmount)}
+        invoice={async () => invoice.id}
+        onDone={fetchInvoice}
+      />
+      {invoice.hospital && (
+        <BillPrint
+          title={tQuote('invoice')}
+          number={invoice.invoiceNo}
+          status={tStatus.has(invoice.status) ? tStatus(invoice.status) : invoice.status}
+          hospital={invoice.hospital}
+          patient={patient}
+          facts={[
+            [t('invoiceDate'), formatDate(invoice.createdAt)],
+            [t('dueDate'), invoice.dueDate && formatDate(invoice.dueDate)],
+            [tQuote('one'), quotation?.quotationNo],
+          ]}
+          lines={lines}
+          totals={totals}
+          words={words}
+          notes={invoice.notes}
+          terms={invoice.termsAndConditions}
+        />
+      )}
     </div>
   )
 }

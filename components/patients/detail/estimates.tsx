@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Plus } from 'lucide-react'
 import { useClinicFormatters } from '@/components/i18n/clinic-locale-provider'
+import { QuotationList } from '@/components/billing/quotation-list'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -82,6 +83,30 @@ export function PatientEstimates({
         <Link href="/treatments/plans" className="mt-4 block text-sm text-primary hover:underline">
           {t('all')}
         </Link>
+      </CardContent>
+    </Card>
+  )
+}
+
+/** The quotations given to the patient, for those who do the billing. */
+export function PatientQuotations({ patientId }: { patientId: string }) {
+  const t = useTranslations('quotations')
+  return (
+    <Card className="mb-6">
+      <CardHeader className="flex flex-row items-start justify-between gap-4">
+        <div className="space-y-1.5">
+          <CardTitle>{t('title')}</CardTitle>
+          <CardDescription>{t('ofPatient')}</CardDescription>
+        </div>
+        <Button asChild>
+          <Link href={`/billing/quotations/new?patientId=${patientId}`}>
+            <Plus className="mr-2 h-4 w-4" />
+            {t('new')}
+          </Link>
+        </Button>
+      </CardHeader>
+      <CardContent>
+        <QuotationList patientId={patientId} />
       </CardContent>
     </Card>
   )

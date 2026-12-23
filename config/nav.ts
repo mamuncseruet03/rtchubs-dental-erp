@@ -161,6 +161,11 @@ export const navigation: NavSection[] = [
             icon: Receipt,
           },
           {
+            title: 'Quotations',
+            href: '/billing/quotations',
+            icon: FileText,
+          },
+          {
             title: 'Invoices',
             href: '/billing/invoices',
             icon: FileText,

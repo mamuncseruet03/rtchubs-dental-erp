@@ -52,8 +52,10 @@ describe('invoice dates', () => {
         </Suspense>
       )
     })
-    expect(await screen.findByText('Created on 02 Nov 2026')).toBeInTheDocument()
-    expect(screen.getByText('Invoice Date').nextSibling).toHaveTextContent('02 Nov 2026')
+    // Among the details, and next to the status.
+    const labels = await screen.findAllByText('Invoice Date')
+    expect(labels).toHaveLength(2)
+    for (const label of labels) expect(label.nextSibling).toHaveTextContent('02 Nov 2026')
   })
 
   it('the invoice list shows each invoice’s date', async () => {

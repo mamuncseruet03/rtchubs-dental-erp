@@ -36,6 +36,7 @@ async function main() {
       await tx.payment.deleteMany({ where: { invoice: where } })
       await tx.paymentPlan.deleteMany({ where })
       await tx.invoice.deleteMany({ where })
+      await tx.quotation.deleteMany({ where })
       await tx.insuranceClaim.deleteMany({ where })
       await tx.preAuthorization.deleteMany({ where })
       await tx.patientInsurance.deleteMany({ where })

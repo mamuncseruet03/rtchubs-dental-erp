@@ -1,6 +1,6 @@
 import type { prisma } from './prisma'
 
-/** The next free number of a clinic's treatments and treatment plans. */
+/** The next free number of a clinic's treatments, treatment plans and quotations. */
 
 const next = (prefix: string, last: string | undefined) =>
   `${prefix}${String(last ? parseInt(last.slice(-4)) + 1 : 1).padStart(4, '0')}`
@@ -29,4 +29,17 @@ export async function generatePlanNumber(
     orderBy: { planNumber: 'desc' },
   })
   return next(prefix, last?.planNumber)
+}
+
+export async function generateQuotationNo(
+  db: Pick<typeof prisma, 'quotation'>,
+  hospitalId: string
+): Promise<string> {
+  const today = new Date()
+  const prefix = `QUO-${today.getFullYear()}${String(today.getMonth() + 1).padStart(2, '0')}-`
+  const last = await db.quotation.findFirst({
+    where: { hospitalId, quotationNo: { startsWith: prefix } },
+    orderBy: { quotationNo: 'desc' },
+  })
+  return next(prefix, last?.quotationNo)
 }

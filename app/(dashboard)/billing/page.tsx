@@ -83,6 +83,7 @@ interface PlanSummary {
 
 export default function BillingPage() {
   const t = useTranslations('billing.dashboard')
+  const tNav = useTranslations('nav')
   const tStatus = useTranslations('billing.status')
   const tMethods = useTranslations('billing.paymentMethods')
   const { formatCurrency: fc } = useClinicFormatters()
@@ -401,6 +402,14 @@ export default function BillingPage() {
             <CardDescription>{t('quickActionsDesc')}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-2">
+            {allowedPages.has('/billing/quotations') && (
+              <Link href="/billing/quotations" className="block">
+                <Button variant="outline" className="w-full justify-start">
+                  <FileText className="h-4 w-4 mr-2" />
+                  {tNav('Quotations')}
+                </Button>
+              </Link>
+            )}
             {allowedPages.has('/billing/invoices') && (
               <Link href="/billing/invoices" className="block">
                 <Button variant="outline" className="w-full justify-start">

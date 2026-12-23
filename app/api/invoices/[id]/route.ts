@@ -6,6 +6,7 @@ import { usesGstRates } from '@/lib/tax'
 import { DiscountType, InvoiceStatus } from '@/lib/generated/prisma/enums'
 import { logger } from '@/lib/logger'
 import { translateError } from '@/lib/i18n/api-messages'
+import { CLINIC_LETTERHEAD } from '@/lib/quotation'
 import { getClinicVatRate } from '@/lib/tax/clinic-rates'
 
 // GET - Get single invoice with full details
@@ -73,8 +74,17 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
           },
         },
         insuranceClaim: true,
+        createdBy: { select: { name: true } },
+        quotation: {
+          select: {
+            id: true,
+            quotationNo: true,
+            version: true,
+            treatmentPlan: { select: { id: true, planNumber: true } },
+          },
+        },
         // Seller details printed on the invoice: GSTIN (IN) or VAT BIN (BD).
-        hospital: { select: { name: true, country: true, gstNumber: true } },
+        hospital: { select: CLINIC_LETTERHEAD },
       },
     })
 

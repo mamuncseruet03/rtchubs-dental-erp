@@ -11,9 +11,10 @@ before it are not itemized here; see the git history and the
 
 ## [Unreleased]
 
-Adds a Schedule and a new patient record. Includes four database migrations
+Adds a Schedule and a new patient record. Includes five database migrations
 (`20261223120000_schedule`, `20261223150000_plan_visits_and_recalls`,
-`20261223180000_patient_record`, `20261223210000_patient_billing_details`).
+`20261223180000_patient_record`, `20261223210000_patient_billing_details`,
+`20261223230000_quotations`).
 
 ### Added
 
@@ -45,6 +46,13 @@ Adds a Schedule and a new patient record. Includes four database migrations
 - **Budgets and billing totals** for each patient, and billing details for
   invoices made out to someone else.
 - The medical history can be edited on the patient page.
+- **Quotations** (Billing > Quotations): made by hand or from a treatment plan,
+  with a discount per line and on the whole, a validity period, notes and
+  versions. The patient accepts or declines at the clinic or through a link that
+  asks for the last four digits of their phone number. An accepted quotation
+  becomes an invoice for the same amount, and payments can be collected on it.
+- The invoice page has the same layout as a quotation and links to it. Both
+  print as a letter from the clinic. "Send via Email" now sends the invoice.
 - Demo patients (patient ID starting with `DEMO-`) are marked as such, and
   `npm run demo:remove` removes them.
 - Archived patients can be restored on their page.

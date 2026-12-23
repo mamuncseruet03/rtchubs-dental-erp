@@ -282,6 +282,7 @@ export async function POST(request: NextRequest) {
         hospitalId,
         invoiceNo,
         patientId,
+        createdById: session.user.id,
         dueDate: calculatedDueDate,
         subtotal: calculatedTotals.subtotal,
         discountType: discountType as DiscountType,
