@@ -1283,6 +1283,7 @@
       "colActions": "Actions",
       "annotations": "{count, plural, one {# annotation} other {# annotations}}",
       "view": "View",
+      "preview": "Preview",
       "annotate": "Annotate",
       "download": "Download",
       "delete": "Delete",
@@ -7106,5 +7107,12 @@
       "unknownError": "Unknown error",
       "connectionError": "Connection error. Please try again."
     }
+  },
+  "voiceErrors": {
+    "blocked": "Microphone access is blocked. Allow the microphone for this site in your browser settings, then try again.",
+    "noMicrophone": "No microphone was found. Connect one and try again.",
+    "network": "Your browser could not reach its speech recognition service. Check your connection, or use Google Chrome or Microsoft Edge.",
+    "language": "Voice input does not support this language in your browser.",
+    "failed": "Voice input failed. Please try again."
   }
 }

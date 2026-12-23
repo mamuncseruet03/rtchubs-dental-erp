@@ -1283,6 +1283,7 @@
       "colActions": "Actions",
       "annotations": "{count, plural, one {# annotation} other {# annotations}}",
       "view": "View",
+      "preview": "Vorschau",
       "annotate": "Annotate",
       "download": "Download",
       "delete": "Delete",
@@ -7106,5 +7107,12 @@
       "unknownError": "Unknown error",
       "connectionError": "Connection error. Please try again."
     }
+  },
+  "voiceErrors": {
+    "blocked": "Der Mikrofonzugriff ist blockiert. Erlauben Sie das Mikrofon für diese Website in den Browsereinstellungen und versuchen Sie es erneut.",
+    "noMicrophone": "Kein Mikrofon gefunden. Schließen Sie eines an und versuchen Sie es erneut.",
+    "network": "Der Browser konnte seinen Spracherkennungsdienst nicht erreichen. Prüfen Sie die Verbindung oder verwenden Sie Google Chrome oder Microsoft Edge.",
+    "language": "Die Spracheingabe unterstützt diese Sprache in Ihrem Browser nicht.",
+    "failed": "Spracheingabe fehlgeschlagen. Bitte versuchen Sie es erneut."
   }
 }

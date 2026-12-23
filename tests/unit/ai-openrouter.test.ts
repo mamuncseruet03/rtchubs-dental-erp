@@ -133,7 +133,7 @@ describe('complete', () => {
 
     const [, options] = vi.mocked(global.fetch).mock.calls[0]
     const body = JSON.parse((options as RequestInit).body as string)
-    expect(body.model).toBe('google/gemini-2.5-pro')
+    expect(body.model).toBe('google/gemini-3.8-flash')
     expect(body.max_tokens).toBe(4096)
     expect(body.temperature).toBe(0.7)
   })
@@ -431,7 +431,7 @@ describe('streamResponse', () => {
 
     const [, options] = vi.mocked(global.fetch).mock.calls[0]
     const body = JSON.parse((options as RequestInit).body as string)
-    expect(body.model).toBe('google/gemini-2.5-pro')
+    expect(body.model).toBe('google/gemini-3.8-flash')
     expect(body.max_tokens).toBe(4096)
     expect(body.temperature).toBe(0.7)
   })

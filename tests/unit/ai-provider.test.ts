@@ -49,7 +49,7 @@ describe('resolveClaudeModel — logical tier → Claude model', () => {
   })
 
   it('maps the standard tier (and unknowns) to Sonnet', () => {
-    expect(resolveClaudeModel('google/gemini-2.5-pro')).toBe('claude-sonnet-5-5')
+    expect(resolveClaudeModel('google/gemini-3.8-flash')).toBe('claude-sonnet-5-5')
     expect(resolveClaudeModel(undefined)).toBe('claude-sonnet-5-5')
   })
 })

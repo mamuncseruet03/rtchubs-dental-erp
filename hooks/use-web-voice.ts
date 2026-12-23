@@ -35,6 +35,17 @@ function getSpeechRecognition(): (new () => SpeechRecognitionInstance) | null {
 // ---------------------------------------------------------------------------
 export type VoiceState = 'idle' | 'listening' | 'processing' | 'speaking'
 
+/** Why speech recognition failed; each value is a key in the `voiceErrors` messages. */
+export type VoiceError = 'blocked' | 'noMicrophone' | 'network' | 'language' | 'failed'
+
+const VOICE_ERRORS: Record<string, VoiceError> = {
+  'not-allowed': 'blocked',
+  'service-not-allowed': 'blocked',
+  'audio-capture': 'noMicrophone',
+  network: 'network',
+  'language-not-supported': 'language',
+}
+
 interface UseWebVoiceOptions {
   lang?: string
   onFinalTranscript?: (text: string) => void
@@ -52,6 +63,7 @@ export function useWebVoice(opts: UseWebVoiceOptions = {}) {
   const [ttsEnabled, setTtsEnabled] = useState(false)
   const [handsFreeMode, setHandsFreeMode] = useState(false)
   const [audioLevel, setAudioLevel] = useState(0)
+  const [voiceError, setVoiceError] = useState<VoiceError | null>(null)
 
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null)
   const audioContextRef = useRef<AudioContext | null>(null)
@@ -170,6 +182,7 @@ export function useWebVoice(opts: UseWebVoiceOptions = {}) {
     recognition.onerror = (e: SpeechRecognitionErrorEvent) => {
       if (e.error !== 'no-speech' && e.error !== 'aborted') {
         console.warn('Speech recognition error:', e.error)
+        setVoiceError(VOICE_ERRORS[e.error] ?? 'failed')
       }
       setState('idle')
       stopAudioMonitor()
@@ -188,6 +201,7 @@ export function useWebVoice(opts: UseWebVoiceOptions = {}) {
     }
 
     recognitionRef.current = recognition
+    setVoiceError(null)
     setTranscript('')
     setInterimTranscript('')
     setState('listening')
@@ -322,6 +336,7 @@ export function useWebVoice(opts: UseWebVoiceOptions = {}) {
     interimTranscript,
     audioLevel,
     voiceSupported,
+    voiceError,
     ttsEnabled,
     handsFreeMode,
     startListening,
