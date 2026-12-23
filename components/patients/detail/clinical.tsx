@@ -1,24 +1,26 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { CheckCheck, Plus, Trash2 } from 'lucide-react'
+import { BellRing, CalendarPlus, CheckCheck, Plus, StickyNote, Trash2 } from 'lucide-react'
 import { useClinicFormatters } from '@/components/i18n/clinic-locale-provider'
+import { RecallForm } from '@/components/schedule/recall-form'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Progress } from '@/components/ui/progress'
 import { useToast } from '@/hooks/use-toast'
-import { SURFACES } from '@/lib/teeth'
+import { toDateKey } from '@/lib/schedule'
+import { parseTeeth, SURFACES } from '@/lib/teeth'
 import { isOpenPlan, planProgress, type ClinicalData, type Finding } from '../clinical-types'
 import { PatientNotes } from '../notes'
 import { Odontogram } from '../odontogram'
 import type { Patient } from './types'
 
 interface ClinicalProps {
-  patient: Pick<Patient, 'id'>
+  patient: Patient
   data: ClinicalData
   role?: string
   onChanged: () => Promise<void> | void
@@ -27,8 +29,10 @@ interface ClinicalProps {
 
 /** The tooth chart with what was diagnosed and planned, and the notes beside it. */
 export function PatientDiagnosis({ patient, data, role, onChanged, autoFocusNote }: ClinicalProps) {
+  const t = useTranslations('record.diagnosed')
   const [tooth, setTooth] = useState<number | null>(null)
   const canEdit = role === 'ADMIN' || role === 'DOCTOR'
+  const notes = useRef<HTMLDivElement>(null)
   return (
     <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
       <div className="min-w-0 space-y-6">
@@ -39,27 +43,56 @@ export function PatientDiagnosis({ patient, data, role, onChanged, autoFocusNote
           onChanged={onChanged}
           onTooth={setTooth}
         />
-        <Diagnosed data={data} canEdit={canEdit} patientId={patient.id} onChanged={onChanged} />
+        <Diagnosed
+          data={data}
+          canEdit={canEdit}
+          patient={patient}
+          onChanged={onChanged}
+          onNote={(about) => {
+            setTooth(about)
+            notes.current?.querySelector('textarea')?.focus()
+          }}
+        />
+        {canEdit && (
+          <Card>
+            <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-6">
+              <div>
+                <p className="font-medium">{t('complete')}</p>
+                <p className="text-sm text-muted-foreground">{t('completeHint')}</p>
+              </div>
+              <Button asChild>
+                <Link href={`/treatments/plans/new?patientId=${patient.id}`}>
+                  <Plus className="mr-2 h-4 w-4" />
+                  {t('createPlan')}
+                </Link>
+              </Button>
+            </CardContent>
+          </Card>
+        )}
       </div>
-      <PatientNotes
-        patientId={patient.id}
-        role={role}
-        type="DIAGNOSIS"
-        tooth={tooth}
-        autoFocus={autoFocusNote}
-      />
+      <div ref={notes}>
+        <PatientNotes
+          patientId={patient.id}
+          role={role}
+          type="DIAGNOSIS"
+          tooth={tooth}
+          autoFocus={autoFocusNote}
+        />
+      </div>
     </div>
   )
 }
 
 interface DiagnosedProps {
-  patientId: string
+  patient: Patient
   data: ClinicalData
   canEdit: boolean
   onChanged: () => Promise<void> | void
+  /** A note on this tooth is wanted. */
+  onNote: (tooth: number | null) => void
 }
 
-function Diagnosed({ patientId, data, canEdit, onChanged }: DiagnosedProps) {
+function Diagnosed({ patient, data, canEdit, onChanged, onNote }: DiagnosedProps) {
   const t = useTranslations('record.diagnosed')
   const tChart = useTranslations('clinical.chart')
   const fmt = useClinicFormatters()
@@ -67,6 +100,8 @@ function Diagnosed({ patientId, data, canEdit, onChanged }: DiagnosedProps) {
   const { confirm, ConfirmDialogComponent } = useConfirmDialog()
   const findings = data.findings.filter((f) => !f.resolvedDate && f.condition !== 'HEALTHY')
   const resolved = data.findings.filter((f) => f.resolvedDate)
+  const performed = data.treatments.filter((x) => x.status === 'COMPLETED')
+  const [recall, setRecall] = useState<string | null>(null)
   // Only plans that can still change; the others are dealt with on their page.
   const planned = data.plans
     .filter((p) => isOpenPlan(p))
@@ -191,12 +226,60 @@ function Diagnosed({ patientId, data, canEdit, onChanged }: DiagnosedProps) {
                       onClick={() =>
                         remove(
                           item.procedure.name,
-                          `/api/patients/${patientId}/plan-items?itemId=${item.id}`
+                          `/api/patients/${patient.id}/plan-items?itemId=${item.id}`
                         )
                       }
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+
+        {performed.length > 0 && (
+          <details open className="border-t pt-3">
+            <summary className="cursor-pointer font-semibold">
+              {t('performed')} ({performed.length})
+            </summary>
+            <ul className="mt-3 divide-y">
+              {performed.map((x) => (
+                <li key={x.id} className="flex items-center gap-3 py-2 text-sm">
+                  <Badge variant="outline">{x.toothNumbers || t('wholeMouth')}</Badge>
+                  <div className="min-w-0 flex-1">
+                    <Link href={`/treatments/${x.id}`} className="font-medium hover:underline">
+                      {x.procedure.name}
+                    </Link>
+                    <p className="text-muted-foreground">
+                      {fmt.formatDate(x.endTime ?? x.createdAt)} · Dr. {x.doctor.firstName}{' '}
+                      {x.doctor.lastName}
+                    </p>
+                  </div>
+                  {canEdit && (
+                    <>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        aria-label={t('note', { name: x.procedure.name })}
+                        title={t('note', { name: x.procedure.name })}
+                        onClick={() => onNote(parseTeeth(x.toothNumbers)[0] ?? null)}
+                      >
+                        <StickyNote className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        aria-label={t('recall', { name: x.procedure.name })}
+                        title={t('recall', { name: x.procedure.name })}
+                        onClick={() =>
+                          setRecall([x.procedure.name, x.toothNumbers].filter(Boolean).join(', '))
+                        }
+                      >
+                        <BellRing className="h-4 w-4" />
+                      </Button>
+                    </>
                   )}
                 </li>
               ))}
@@ -219,6 +302,19 @@ function Diagnosed({ patientId, data, canEdit, onChanged }: DiagnosedProps) {
           </details>
         )}
       </CardContent>
+      {recall !== null && (
+        <RecallForm
+          today={toDateKey(new Date())}
+          patient={patient}
+          reason="FOLLOW_UP"
+          notes={recall}
+          onClose={() => setRecall(null)}
+          onSaved={() => {
+            setRecall(null)
+            toast({ title: t('recallSaved') })
+          }}
+        />
+      )}
       {ConfirmDialogComponent}
     </Card>
   )
@@ -228,6 +324,14 @@ export function PatientPlans({ patient, data, role }: Omit<ClinicalProps, 'onCha
   const t = useTranslations('record.plans')
   const tStatus = useTranslations('treatments.planStatus')
   const fmt = useClinicFormatters()
+  const isClosed = (p: ClinicalData['plans'][number]) =>
+    ['COMPLETED', 'CANCELLED'].includes(p.status)
+  const groups = (
+    [
+      ['active', data.plans.filter((p) => !isClosed(p))],
+      ['closed', data.plans.filter(isClosed)],
+    ] as const
+  ).filter(([, plans]) => plans.length > 0)
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
@@ -245,32 +349,46 @@ export function PatientPlans({ patient, data, role }: Omit<ClinicalProps, 'onCha
         {data.plans.length === 0 ? (
           <p className="py-12 text-center text-muted-foreground">{t('empty')}</p>
         ) : (
-          <ul className="space-y-3">
-            {data.plans.map((plan) => {
-              const { done, total, percent } = planProgress(plan.items)
-              return (
-                <li key={plan.id}>
-                  <Link
-                    href={`/treatments/plans/${plan.id}`}
-                    className="block space-y-2 rounded-md border p-4 hover:border-primary"
-                  >
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-medium">{plan.title}</span>
-                      <span className="text-sm text-muted-foreground">{plan.planNumber}</span>
-                      <Badge variant="secondary">{tStatus(plan.status)}</Badge>
-                      <span className="ml-auto font-medium">
-                        {fmt.formatCurrency(plan.estimatedCost)}
-                      </span>
-                    </div>
-                    <Progress value={percent} aria-label={t('progress', { done, total })} />
-                    <p className="text-sm text-muted-foreground">
-                      {t('progress', { done, total })} · {fmt.formatDate(plan.createdAt)}
-                    </p>
-                  </Link>
-                </li>
-              )
-            })}
-          </ul>
+          groups.map(([group, plans]) => (
+            <section key={group} className="mb-6 last:mb-0">
+              <h3 className="mb-2 text-xs font-semibold text-muted-foreground uppercase">
+                {t(`group.${group}`)}
+              </h3>
+              <ul className="space-y-3">
+                {plans.map((plan) => {
+                  const { done, total, percent } = planProgress(plan.items)
+                  return (
+                    <li key={plan.id} className="rounded-md border hover:border-primary">
+                      <Link href={`/treatments/plans/${plan.id}`} className="block space-y-2 p-4">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-medium">{plan.title}</span>
+                          <span className="text-sm text-muted-foreground">{plan.planNumber}</span>
+                          <Badge variant="secondary">{tStatus(plan.status)}</Badge>
+                          <span className="ml-auto font-medium">
+                            {fmt.formatCurrency(plan.estimatedCost)}
+                          </span>
+                        </div>
+                        <Progress value={percent} aria-label={t('progress', { done, total })} />
+                        <p className="text-sm text-muted-foreground">
+                          {t('progress', { done, total })} · {fmt.formatDate(plan.createdAt)}
+                        </p>
+                      </Link>
+                      {group === 'active' && (
+                        <div className="px-4 pb-4">
+                          <Button asChild size="sm" variant="outline">
+                            <Link href={`/schedule?book=${patient.id}`}>
+                              <CalendarPlus className="mr-2 h-4 w-4" />
+                              {t('book')}
+                            </Link>
+                          </Button>
+                        </div>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
+          ))
         )}
       </CardContent>
     </Card>

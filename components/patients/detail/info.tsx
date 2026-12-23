@@ -2,229 +2,180 @@
 
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
+import { Archive, ArchiveRestore, Copy, Mail, MapPin, Pencil, Phone } from 'lucide-react'
 import { useClinicFormatters } from '@/components/i18n/clinic-locale-provider'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Heart, Mail, MapPin, Phone } from 'lucide-react'
-import { bloodGroupLabel } from '@/lib/patient-format'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { useToast } from '@/hooks/use-toast'
+import { bloodGroupLabel, patientAge } from '@/lib/patient-format'
+import { MedicalHistoryCard } from './medical-history'
 import type { Patient } from './types'
 
-/** Allergies, conditions and medicines (the patients list links here). */
-export function MedicalHistoryCard({
-  patient,
-  action,
-}: {
-  patient: Pick<Patient, 'medicalHistory'>
-  action?: React.ReactNode
-}) {
-  const t = useTranslations('patients.detail')
-  return (
-    <Card id="medical-history" className="scroll-mt-4">
-      <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="flex items-center gap-2">
-          <Heart className="h-4 w-4" />
-          {t('medicalHistory')}
-        </CardTitle>
-        {action}
-      </CardHeader>
-      <CardContent>
-        {(() => {
-          const history = patient.medicalHistory
-          const allergies = history
-            ? (
-                [
-                  ['drug', history.drugAllergies],
-                  ['food', history.foodAllergies],
-                  ['material', history.materialAllergies],
-                ] as const
-              ).filter(([, value]) => value?.trim())
-            : []
-          const conditions = history
-            ? (
-                [
-                  ['diabetes', history.hasDiabetes, history.diabetesType],
-                  ['hypertension', history.hasHypertension, null],
-                  ['heartDisease', history.hasHeartDisease, history.heartCondition],
-                  ['bleedingDisorder', history.hasBleedingDisorder, null],
-                  ['asthma', history.hasAsthma, null],
-                  ['thyroid', history.hasThyroid, history.thyroidType],
-                  ['hepatitis', history.hasHepatitis, history.hepatitisType],
-                  ['hiv', history.hasHiv, null],
-                  ['epilepsy', history.hasEpilepsy, null],
-                  ['pregnant', history.isPregnant, null],
-                ] as const
-              ).filter(([, present]) => present)
-            : []
-          const hasAllergies = !!history?.hasAllergies || allergies.length > 0
-          if (
-            !history ||
-            (!hasAllergies &&
-              conditions.length === 0 &&
-              !history.otherConditions?.trim() &&
-              !history.currentMedications?.trim())
-          ) {
-            return <p className="text-muted-foreground">{t('noMedicalHistory')}</p>
-          }
-          return (
-            <div className="space-y-3">
-              {hasAllergies && (
-                <div>
-                  <p className="text-sm text-muted-foreground">{t('allergies')}</p>
-                  <div className="flex flex-wrap gap-1 mt-1">
-                    {allergies.length > 0 ? (
-                      allergies.map(([kind, value]) => (
-                        <Badge key={kind} variant="destructive">
-                          {t(`allergyKind.${kind}`)}: {value}
-                        </Badge>
-                      ))
-                    ) : (
-                      <Badge variant="destructive">{t('allergiesNoted')}</Badge>
-                    )}
-                  </div>
-                </div>
-              )}
-              {(conditions.length > 0 || history.otherConditions?.trim()) && (
-                <div>
-                  <p className="text-sm text-muted-foreground">{t('chronicConditions')}</p>
-                  {conditions.length > 0 && (
-                    <div className="flex flex-wrap gap-1 mt-1">
-                      {conditions.map(([condition, , detail]) => (
-                        <Badge key={condition} variant="secondary">
-                          {t(`condition.${condition}`)}
-                          {detail ? ` (${detail})` : ''}
-                        </Badge>
-                      ))}
-                    </div>
-                  )}
-                  {history.otherConditions?.trim() && (
-                    <p className="text-sm mt-1">{history.otherConditions}</p>
-                  )}
-                </div>
-              )}
-              {history.currentMedications?.trim() && (
-                <div>
-                  <p className="text-sm text-muted-foreground">{t('currentMedications')}</p>
-                  <p className="text-sm">{history.currentMedications}</p>
-                </div>
-              )}
-            </div>
-          )
-        })()}
-      </CardContent>
-    </Card>
-  )
+interface PatientInfoProps {
+  patient: Patient
+  canEditHistory: boolean
+  onChanged: () => Promise<void> | void
+  /** Archives the patient, or brings them back. */
+  onSetActive: (isActive: boolean) => void
 }
 
-/** Who the patient is and how to reach them. */
-export function PatientInfo({ patient }: { patient: Patient }) {
+/** Who the patient is, how to reach them, and who pays. */
+export function PatientInfo({ patient, canEditHistory, onChanged, onSetActive }: PatientInfoProps) {
   const t = useTranslations('patients.detail')
+  const tInfo = useTranslations('record.info')
+  const tBilling = useTranslations('record.billing')
+  const tRecord = useTranslations('record.page')
   const tGender = useTranslations('patients.gender')
   const fmt = useClinicFormatters()
-  const dateOfBirth =
-    patient.dateOfBirth &&
-    fmt.formatDate(patient.dateOfBirth, { day: 'numeric', month: 'long', year: 'numeric' })
-  const edit = (
+  const { toast } = useToast()
+  const age = patientAge(patient)
+  const isArchived = patient.isActive === false
+  const remarks = patient.medicalHistory?.additionalNotes?.trim()
+
+  const edit = (section = '') => (
     <Button asChild size="sm" variant="ghost">
-      <Link href={`/patients/${patient.id}/edit`}>{t('edit')}</Link>
+      <Link href={`/patients/${patient.id}/edit${section}`}>
+        <Pencil className="mr-2 h-4 w-4" />
+        {t('edit')}
+      </Link>
     </Button>
   )
-  return (
-    <div className="grid gap-6 md:grid-cols-2">
-      {/* Contact Information */}
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle>{t('contactInfo')}</CardTitle>
-          {edit}
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex items-center gap-3">
-            <Phone className="h-4 w-4 text-muted-foreground" />
-            <div>
-              <p className="text-sm text-muted-foreground">{t('phone')}</p>
-              <a className="hover:underline" href={`tel:${patient.phone}`}>
-                {patient.phone}
-              </a>
-              {patient.alternatePhone && (
-                <p className="text-sm text-muted-foreground">{patient.alternatePhone}</p>
-              )}
-            </div>
-          </div>
-          {patient.email && (
-            <div className="flex items-center gap-3">
-              <Mail className="h-4 w-4 text-muted-foreground" />
-              <div>
-                <p className="text-sm text-muted-foreground">{t('email')}</p>
-                <a className="hover:underline" href={`mailto:${patient.email}`}>
-                  {patient.email}
-                </a>
-              </div>
-            </div>
+  const copy = (value: string) => (
+    <Button
+      size="icon"
+      variant="ghost"
+      aria-label={tInfo('copy', { value })}
+      title={tInfo('copy', { value })}
+      onClick={() =>
+        navigator.clipboard.writeText(value).then(
+          () => toast({ title: tInfo('copied') }),
+          () => toast({ variant: 'destructive', title: tInfo('copyFailed') })
+        )
+      }
+    >
+      <Copy className="h-4 w-4" />
+    </Button>
+  )
+  const fact = (label: string, value: React.ReactNode) => (
+    <div>
+      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dd className="break-words">{value || t('na')}</dd>
+    </div>
+  )
+  const reach = (
+    Icon: typeof Phone,
+    label: string,
+    value: string | null | undefined,
+    href?: string
+  ) =>
+    value && (
+      <div className="flex items-center gap-3 border-b py-2 last:border-b-0">
+        <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
+        <div className="min-w-0 flex-1 gap-4 sm:flex">
+          <p className="w-32 shrink-0 text-sm text-muted-foreground">{label}</p>
+          {href ? (
+            <a className="break-words text-primary hover:underline" href={href}>
+              {value}
+            </a>
+          ) : (
+            <p className="break-words">{value}</p>
           )}
-          {patient.address && (
-            <div className="flex items-center gap-3">
-              <MapPin className="h-4 w-4 text-muted-foreground" />
-              <div>
-                <p className="text-sm text-muted-foreground">{t('address')}</p>
-                <p>{patient.address}</p>
-                <p className="text-sm text-muted-foreground">
-                  {[patient.city, patient.state, patient.pincode].filter(Boolean).join(', ')}
-                </p>
-              </div>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+        </div>
+        {copy(value)}
+      </div>
+    )
 
-      {/* Personal Details */}
+  return (
+    <div className="space-y-6">
+      <MedicalHistoryCard patient={patient} wide onSaved={canEditHistory ? onChanged : undefined} />
+
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle>{t('personalDetails')}</CardTitle>
-          {edit}
+          {edit()}
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <p className="text-sm text-muted-foreground">{t('dateOfBirth')}</p>
-              <p>{dateOfBirth ?? t('na')}</p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">{t('gender')}</p>
-              <p>{tGender.has(patient.gender) ? tGender(patient.gender) : patient.gender}</p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">{t('bloodGroup')}</p>
-              <p>{bloodGroupLabel(patient.bloodGroup) || t('na')}</p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">{t('occupation')}</p>
-              <p>{patient.occupation || t('na')}</p>
-            </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-lg font-semibold">
+              {patient.firstName} {patient.lastName}
+            </p>
+            <Badge variant={isArchived ? 'secondary' : 'outline'}>
+              {tRecord(isArchived ? 'archived' : 'active')}
+            </Badge>
           </div>
+          <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            {fact(
+              t('dateOfBirth'),
+              patient.dateOfBirth &&
+                `${fmt.formatDate(patient.dateOfBirth, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}${age === null ? '' : ` (${tRecord('age', { age })})`}`
+            )}
+            {fact(
+              t('gender'),
+              patient.gender && tGender.has(patient.gender)
+                ? tGender(patient.gender)
+                : patient.gender
+            )}
+            {fact(t('bloodGroup'), bloodGroupLabel(patient.bloodGroup))}
+            {fact(t('occupation'), patient.occupation)}
+          </dl>
+          {remarks && (
+            <dl className="border-t pt-4">
+              {fact(tInfo('remarks'), <span className="whitespace-pre-wrap">{remarks}</span>)}
+            </dl>
+          )}
         </CardContent>
       </Card>
 
-      {/* Emergency Contact */}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle>{t('emergencyContact')}</CardTitle>
-          {edit}
+          <CardTitle>{t('contactInfo')}</CardTitle>
+          {edit()}
         </CardHeader>
         <CardContent>
+          {reach(Phone, t('phone'), patient.phone, `tel:${patient.phone}`)}
+          {reach(
+            Phone,
+            tInfo('otherPhone'),
+            patient.alternatePhone,
+            `tel:${patient.alternatePhone}`
+          )}
+          {reach(Mail, t('email'), patient.email, `mailto:${patient.email}`)}
+          {reach(
+            MapPin,
+            t('address'),
+            [patient.address, patient.city, patient.state, patient.pincode]
+              .filter(Boolean)
+              .join(', ')
+          )}
+          <h3 className="mt-6 mb-2 font-medium">{t('emergencyContact')}</h3>
           {patient.emergencyContactName ? (
-            <div className="space-y-2">
-              <div>
-                <p className="text-sm text-muted-foreground">{t('name')}</p>
-                <p>{patient.emergencyContactName}</p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">{t('phone')}</p>
-                <p>{patient.emergencyContactPhone}</p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">{t('relation')}</p>
-                <p>{patient.emergencyContactRelation}</p>
-              </div>
+            <div className="space-y-1 text-sm">
+              <p>
+                {patient.emergencyContactName}
+                {patient.emergencyContactRelation && (
+                  <span className="text-muted-foreground">
+                    {' '}
+                    · {patient.emergencyContactRelation}
+                  </span>
+                )}
+              </p>
+              {patient.emergencyContactPhone && (
+                <a
+                  className="block text-primary hover:underline"
+                  href={`tel:${patient.emergencyContactPhone}`}
+                >
+                  {patient.emergencyContactPhone}
+                </a>
+              )}
+              {patient.emergencyContactEmail && (
+                <a
+                  className="block text-primary hover:underline"
+                  href={`mailto:${patient.emergencyContactEmail}`}
+                >
+                  {patient.emergencyContactEmail}
+                </a>
+              )}
             </div>
           ) : (
             <p className="text-muted-foreground">{t('noEmergencyContact')}</p>
@@ -232,7 +183,47 @@ export function PatientInfo({ patient }: { patient: Patient }) {
         </CardContent>
       </Card>
 
-      <MedicalHistoryCard patient={patient} action={edit} />
+      <Card>
+        <CardHeader className="flex flex-row items-start justify-between gap-4">
+          <div className="space-y-1.5">
+            <CardTitle>{tBilling('title')}</CardTitle>
+            <CardDescription>{tBilling('description')}</CardDescription>
+          </div>
+          {edit('#billing')}
+        </CardHeader>
+        <CardContent>
+          <dl className="grid gap-4 sm:grid-cols-2">
+            {(['billingName', 'billingTaxId', 'billingEmail', 'billingAddress'] as const).map(
+              (key) => (
+                <div key={key}>{fact(tBilling(key), patient[key])}</div>
+              )
+            )}
+          </dl>
+        </CardContent>
+      </Card>
+
+      <Card className="border-l-4 border-l-destructive">
+        <CardContent className="flex flex-wrap items-center justify-between gap-4 pt-6">
+          <div>
+            <p className="font-medium">{tInfo(isArchived ? 'archivedTitle' : 'archiveSection')}</p>
+            <p className="text-sm text-muted-foreground">
+              {tInfo(isArchived ? 'archivedHint' : 'archiveHint')}
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            className={isArchived ? '' : 'border-destructive text-destructive'}
+            onClick={() => onSetActive(isArchived)}
+          >
+            {isArchived ? (
+              <ArchiveRestore className="mr-2 h-4 w-4" />
+            ) : (
+              <Archive className="mr-2 h-4 w-4" />
+            )}
+            {tRecord(isArchived ? 'restore' : 'archive')}
+          </Button>
+        </CardContent>
+      </Card>
     </div>
   )
 }

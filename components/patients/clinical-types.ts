@@ -23,12 +23,14 @@ export interface ClinicalPlan {
   status: string
   estimatedCost: string
   createdAt: string
+  consentDate: string | null
   items: {
     id: string
     toothNumbers: string | null
     status: string
     estimatedCost: string
     treatmentId: string | null
+    updatedAt: string
     procedure: { name: string; category: string }
   }[]
 }
@@ -37,6 +39,8 @@ export interface ClinicalVisit {
   id: string
   date: string
   time: string
+  reason: string | null
+  type: string
   doctor: Doctor
 }
 
@@ -72,5 +76,35 @@ export const planProgress = (items: { status: string }[]) => {
     done,
     total: counted.length,
     percent: counted.length ? Math.round((done / counted.length) * 100) : 0,
+  }
+}
+
+/** When a planned procedure was done. */
+const itemDone = (item: ClinicalPlan['items'][number], data: ClinicalData) => {
+  const treatment = data.treatments.find((x) => x.id === item.treatmentId)
+  return treatment?.endTime ?? item.updatedAt
+}
+
+/** What the record held at the end of a moment in the past. */
+export function clinicalAt(data: ClinicalData, end: Date): ClinicalData {
+  const by = (date: string | null) => !!date && new Date(date) <= end
+  return {
+    ...data,
+    findings: data.findings
+      .filter((f) => by(f.diagnosedDate))
+      .map((f) => (by(f.resolvedDate) ? f : { ...f, resolvedDate: null })),
+    treatments: data.treatments.filter((x) =>
+      by(x.status === 'COMPLETED' ? (x.endTime ?? x.createdAt) : x.createdAt)
+    ),
+    plans: data.plans
+      .filter((p) => by(p.createdAt))
+      .map((plan) => ({
+        ...plan,
+        items: plan.items.map((item) =>
+          item.status === 'COMPLETED' && !by(itemDone(item, data))
+            ? { ...item, status: 'PENDING', treatmentId: null }
+            : item
+        ),
+      })),
   }
 }

@@ -11,9 +11,9 @@ before it are not itemized here; see the git history and the
 
 ## [Unreleased]
 
-Adds a Schedule and a new patient record. Includes three database migrations
+Adds a Schedule and a new patient record. Includes four database migrations
 (`20261223120000_schedule`, `20261223150000_plan_visits_and_recalls`,
-`20261223180000_patient_record`).
+`20261223180000_patient_record`, `20261223210000_patient_billing_details`).
 
 ### Added
 
@@ -37,6 +37,16 @@ Adds a Schedule and a new patient record. Includes three database migrations
 - **Patient notes** with templates, files and a tooth; the front desk writes
   administrative ones only.
 - **Photo gallery** by category, and message preferences for each patient.
+- **Activity** on the patient page, filtered by visits, treatments, clinical
+  notes, financial, medical history, documents and communications. What an SMS
+  said is not shown, only that it went out.
+- **Chart history**: the tooth chart as it was on an earlier day, and what
+  changed then.
+- **Budgets and billing totals** for each patient, and billing details for
+  invoices made out to someone else.
+- The medical history can be edited on the patient page.
+- Demo patients (patient ID starting with `DEMO-`) are marked as such, and
+  `npm run demo:remove` removes them.
 - Archived patients can be restored on their page.
 
 ### Changed

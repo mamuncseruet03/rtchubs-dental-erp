@@ -265,6 +265,10 @@ const mockPrismaClient = {
   },
 
   // SMSLog
+  medicalHistory: {
+    findUnique: vi.fn(),
+    upsert: vi.fn(),
+  },
   smsLog: {
     findUnique: vi.fn(),
     findFirst: vi.fn(),

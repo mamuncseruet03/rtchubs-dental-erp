@@ -48,6 +48,7 @@ export async function GET(_: NextRequest, { params }: Params) {
             status: true,
             estimatedCost: true,
             createdAt: true,
+            consentDate: true,
             items: {
               select: {
                 id: true,
@@ -55,6 +56,7 @@ export async function GET(_: NextRequest, { params }: Params) {
                 status: true,
                 estimatedCost: true,
                 treatmentId: true,
+                updatedAt: true,
                 procedure: { select: { name: true, category: true } },
               },
               orderBy: { priority: 'asc' },
@@ -112,6 +114,8 @@ export async function GET(_: NextRequest, { params }: Params) {
         id: a.id,
         date: toDateKey(a.scheduledDate),
         time: a.scheduledTime,
+        reason: a.chiefComplaint,
+        type: a.appointmentType,
         doctor: a.doctor,
       }
     return NextResponse.json({

@@ -37,6 +37,7 @@ interface RecallFormProps {
   patient?: Patient
   reason?: string
   dueDate?: string
+  notes?: string
   onClose: () => void
   onSaved: () => void
 }
@@ -50,7 +51,7 @@ export function RecallForm(props: RecallFormProps) {
   const [results, setResults] = useState<Patient[]>([])
   const [reason, setReason] = useState(props.reason ?? 'CHECK_UP')
   const [dueDate, setDueDate] = useState(props.dueDate ?? addMonths(today, 6))
-  const [notes, setNotes] = useState('')
+  const [notes, setNotes] = useState(props.notes ?? '')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 

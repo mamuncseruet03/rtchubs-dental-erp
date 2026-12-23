@@ -1225,20 +1225,6 @@
       "chronicConditions": "Chronic Conditions",
       "currentMedications": "Current Medications",
       "noMedicalHistory": "No medical history recorded",
-      "timelineTitle": "Patient Timeline",
-      "timelineDesc": "Complete history of appointments, treatments, payments, and documents",
-      "filterByType": "Filter by type",
-      "filter": {
-        "all": "All Events",
-        "appointment": "Appointments",
-        "treatment": "Treatments",
-        "payment": "Payments",
-        "document": "Documents",
-        "prescription": "Prescriptions",
-        "labOrder": "Lab Orders",
-        "note": "Notes"
-      },
-      "noEvents": "No events found",
       "teeth": "Teeth: {teeth}",
       "documentsTitle": "Documents",
       "documentsDesc": "X-rays, photos, consent forms, and other patient documents",
@@ -7363,7 +7349,9 @@
         "gallery": "Gallery",
         "activity": "Activity"
       },
+      "demo": "Demo patient",
       "view": {
+        "estimates": "Budgets",
         "diagnosis": "Diagnosis",
         "plans": "Treatment plans",
         "appointments": "Appointments",
@@ -7406,12 +7394,13 @@
       "diagnoses": "Diagnoses",
       "noDiagnoses": "Nothing recorded",
       "moreDiagnoses": "and {count} more",
+      "untreated": "{count} untreated",
+      "estimate": "Budget",
       "openChart": "Tooth chart",
       "quickActions": "Quick actions",
       "visit": "Appointment",
       "newInvoice": "New invoice",
       "document": "Document",
-      "editHistory": "Edit",
       "recalls": "Recalls",
       "setRecall": "Set recall",
       "noRecalls": "No recalls for this patient",
@@ -7435,6 +7424,137 @@
       "promotionalMessages": "Offers and news",
       "birthdayWishes": "Birthday wishes",
       "failed": "The preference could not be saved"
+    },
+    "info": {
+      "remarks": "Remarks",
+      "otherPhone": "Other phone",
+      "copy": "Copy {value}",
+      "copied": "Copied",
+      "copyFailed": "It could not be copied",
+      "archiveSection": "Archive this patient",
+      "archiveHint": "Hides them from lists and searches and cancels upcoming appointments. The record is kept.",
+      "archivedTitle": "This patient is archived",
+      "archivedHint": "Restore them to show them in lists and searches again."
+    },
+    "billing": {
+      "title": "Billing details",
+      "description": "Fill these in to invoice someone else. The patient's own details are used for what is left blank.",
+      "billingName": "Invoice to",
+      "billingTaxId": "Tax ID",
+      "billingEmail": "Billing email",
+      "billingAddress": "Billing address",
+      "contactEmail": "Contact email"
+    },
+    "medical": {
+      "edit": "Edit",
+      "noAllergies": "No allergies recorded",
+      "none": "None recorded",
+      "formDesc": "What everyone treating this patient should know",
+      "hasAllergies": "Has allergies",
+      "kind": "Type or details",
+      "kindOf": "Details: {condition}",
+      "other": "Other conditions",
+      "notes": "Remarks",
+      "cancel": "Cancel",
+      "save": "Save",
+      "failed": "The medical history could not be saved"
+    },
+    "estimates": {
+      "title": "Budgets",
+      "description": "The price of each treatment plan, and whether the patient agreed",
+      "new": "New budget",
+      "empty": "No budgets yet",
+      "all": "All treatment plans",
+      "state": {
+        "draft": "Draft",
+        "sent": "Waiting for an answer",
+        "accepted": "Accepted",
+        "cancelled": "Cancelled"
+      }
+    },
+    "totals": {
+      "budgeted": "Total budgeted",
+      "underWay": "Work under way",
+      "completed": "Work completed",
+      "invoiced": "Total invoiced",
+      "paid": "Total paid",
+      "due": "Balance due"
+    },
+    "history": {
+      "title": "The chart over time",
+      "slider": "Day to show",
+      "now": "Now",
+      "backToNow": "Back to now",
+      "chartNow": "Tooth chart now",
+      "chartOn": "Tooth chart on {date}",
+      "changes": "What changed that day",
+      "allChanges": "All changes",
+      "noChanges": "Nothing recorded yet",
+      "teeth": "Teeth: {teeth}",
+      "wholeMouth": "Whole mouth",
+      "kind": {
+        "found": "Finding",
+        "resolved": "Treated",
+        "planned": "Planned",
+        "performed": "Done"
+      }
+    },
+    "activity": {
+      "filterLabel": "Show",
+      "filter": {
+        "all": "All",
+        "visits": "Visits",
+        "treatments": "Treatments",
+        "notes": "Clinical notes",
+        "financial": "Financial",
+        "medical": "Medical history",
+        "documents": "Documents",
+        "communications": "Communications"
+      },
+      "kind": {
+        "visit": "Appointment",
+        "registered": "Patient registered",
+        "performed": "Treatment performed",
+        "treatment": "Treatment",
+        "planCreated": "Treatment plan created",
+        "planItemDone": "Planned treatment completed",
+        "prescription": "Prescription",
+        "labOrder": "Lab order",
+        "note": "Note",
+        "estimateAccepted": "Budget accepted",
+        "invoice": "Invoice",
+        "payment": "Payment for invoice",
+        "medicalHistory": "Medical history updated",
+        "document": "Document added",
+        "sms": "SMS",
+        "email": "Email"
+      },
+      "message": {
+        "PENDING": "Waiting",
+        "QUEUED": "Waiting",
+        "SENT": "Sent",
+        "DELIVERED": "Delivered",
+        "FAILED": "Failed",
+        "CANCELLED": "Cancelled"
+      },
+      "period": {
+        "ahead": "Coming up",
+        "today": "Today",
+        "week": "This week",
+        "month": "This month",
+        "earlier": "Earlier"
+      },
+      "with": "Dr. {name}",
+      "by": "by {name}",
+      "teeth": "Teeth: {teeth}",
+      "empty": "Nothing of this kind yet",
+      "showAll": "Show all activity",
+      "more": "Show more",
+      "end": "End of the timeline",
+      "count": "{count, plural, one {# entry} other {# entries}}",
+      "failed": "The activity could not be loaded",
+      "retry": "Try again",
+      "loading": "Loading"
     },
     "payments": {
       "title": "Payments",
@@ -7462,7 +7582,12 @@
       "title": "Treatment plans",
       "new": "New plan",
       "empty": "No treatment plans yet",
-      "progress": "{done} of {total} done"
+      "progress": "{done} of {total} done",
+      "group": {
+        "active": "Active plans",
+        "closed": "Finished or cancelled"
+      },
+      "book": "Book an appointment"
     },
     "plan": {
       "failed": "The change could not be saved",
@@ -7474,6 +7599,13 @@
       "emergency": "Emergency contact"
     },
     "diagnosed": {
+      "performed": "Done",
+      "note": "Write a note on {name}",
+      "recall": "Set a recall after {name}",
+      "recallSaved": "Recall saved",
+      "complete": "Finished with the findings?",
+      "completeHint": "Put what is needed into a treatment plan with prices.",
+      "createPlan": "Create treatment plan",
       "title": "Recorded findings",
       "empty": "No findings recorded",
       "emptyHint": "Pick a tooth in the chart and choose what you found.",

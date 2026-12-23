@@ -24,7 +24,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
         medicalHistory: true,
         appointments: {
           take: 100,
-          orderBy: { scheduledDate: 'desc' },
+          orderBy: [{ scheduledDate: 'desc' }, { scheduledTime: 'desc' }],
           include: {
             doctor: {
               select: {
@@ -140,6 +140,11 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       emergencyContactPhone,
       isActive,
       emergencyContactRelation,
+      emergencyContactEmail,
+      billingName,
+      billingTaxId,
+      billingEmail,
+      billingAddress,
     } = body
 
     const patient = await prisma.patient.update({
@@ -163,6 +168,11 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
         emergencyContactName,
         emergencyContactPhone,
         emergencyContactRelation,
+        emergencyContactEmail,
+        billingName,
+        billingTaxId,
+        billingEmail,
+        billingAddress,
         // Clear cached AI summary so it regenerates on next view
         aiSummary: Prisma.JsonNull,
         aiSummaryAt: null,

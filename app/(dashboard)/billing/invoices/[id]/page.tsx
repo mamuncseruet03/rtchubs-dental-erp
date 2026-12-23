@@ -97,6 +97,10 @@ interface Invoice {
     city: string | null
     state: string | null
     pincode: string | null
+    billingName?: string | null
+    billingTaxId?: string | null
+    billingEmail?: string | null
+    billingAddress?: string | null
   }
   items: Array<{
     id: string
@@ -149,6 +153,7 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
 
   const t = useTranslations('billing.invoiceDetail')
   const tInv = useTranslations('billing.invoice')
+  const tBillTo = useTranslations('record.billing')
   const tStatus = useTranslations('billing.status')
   const tMethods = useTranslations('billing.paymentMethods')
   const tCommon = useTranslations('common')
@@ -400,30 +405,45 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
                 </div>
                 <div className="flex-1">
                   <div className="font-semibold text-lg">
-                    {invoice.patient.firstName} {invoice.patient.lastName}
+                    {invoice.patient.billingName ||
+                      `${invoice.patient.firstName} ${invoice.patient.lastName}`}
                   </div>
                   <div className="text-sm text-muted-foreground">
+                    {invoice.patient.billingName &&
+                      `${invoice.patient.firstName} ${invoice.patient.lastName} · `}
                     {t('patientId', { id: invoice.patient.patientId })}
                   </div>
+                  {invoice.patient.billingTaxId && (
+                    <div className="text-sm">
+                      {tBillTo('billingTaxId')}: {invoice.patient.billingTaxId}
+                    </div>
+                  )}
                   <div className="mt-2 space-y-1 text-sm">
                     <div className="flex items-center gap-2">
                       <Phone className="h-4 w-4 text-muted-foreground" />
                       {invoice.patient.phone}
                     </div>
-                    {invoice.patient.email && (
+                    {(invoice.patient.billingEmail || invoice.patient.email) && (
                       <div className="flex items-center gap-2">
                         <Mail className="h-4 w-4 text-muted-foreground" />
-                        {invoice.patient.email}
+                        {invoice.patient.billingEmail || invoice.patient.email}
                       </div>
                     )}
-                    {invoice.patient.address && (
+                    {invoice.patient.billingAddress ? (
                       <div className="flex items-center gap-2">
                         <MapPin className="h-4 w-4 text-muted-foreground" />
-                        {invoice.patient.address}
-                        {invoice.patient.city && `, ${invoice.patient.city}`}
-                        {invoice.patient.state && `, ${invoice.patient.state}`}
-                        {invoice.patient.pincode && ` - ${invoice.patient.pincode}`}
+                        {invoice.patient.billingAddress}
                       </div>
+                    ) : (
+                      invoice.patient.address && (
+                        <div className="flex items-center gap-2">
+                          <MapPin className="h-4 w-4 text-muted-foreground" />
+                          {invoice.patient.address}
+                          {invoice.patient.city && `, ${invoice.patient.city}`}
+                          {invoice.patient.state && `, ${invoice.patient.state}`}
+                          {invoice.patient.pincode && ` - ${invoice.patient.pincode}`}
+                        </div>
+                      )
                     )}
                   </div>
                 </div>

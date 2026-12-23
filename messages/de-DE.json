@@ -1225,20 +1225,6 @@
       "chronicConditions": "Vorerkrankungen",
       "currentMedications": "Aktuelle Medikamente",
       "noMedicalHistory": "Keine Krankengeschichte erfasst",
-      "timelineTitle": "Patient Timeline",
-      "timelineDesc": "Complete history of appointments, treatments, payments, and documents",
-      "filterByType": "Filter by type",
-      "filter": {
-        "all": "All Events",
-        "appointment": "Appointments",
-        "treatment": "Treatments",
-        "payment": "Payments",
-        "document": "Documents",
-        "prescription": "Prescriptions",
-        "labOrder": "Lab Orders",
-        "note": "Notizen"
-      },
-      "noEvents": "No events found",
       "teeth": "Teeth: {teeth}",
       "documentsTitle": "Documents",
       "documentsDesc": "X-rays, photos, consent forms, and other patient documents",
@@ -7363,11 +7349,13 @@
         "gallery": "Galerie",
         "activity": "Verlauf"
       },
+      "demo": "Demo-Patient",
       "view": {
+        "estimates": "Kostenvoranschläge",
         "diagnosis": "Befund",
         "plans": "Behandlungspläne",
         "appointments": "Termine",
-        "history": "Behandlungen",
+        "history": "Historie",
         "billing": "Rechnungen",
         "payments": "Zahlungen",
         "documents": "Dokumente",
@@ -7406,12 +7394,13 @@
       "diagnoses": "Befunde",
       "noDiagnoses": "Nichts erfasst",
       "moreDiagnoses": "und {count} weitere",
+      "untreated": "{count} unbehandelt",
+      "estimate": "Kostenvoranschlag",
       "openChart": "Zahnschema",
       "quickActions": "Schnellzugriff",
       "visit": "Termin",
       "newInvoice": "Neue Rechnung",
       "document": "Dokument",
-      "editHistory": "Bearbeiten",
       "recalls": "Recalls",
       "setRecall": "Recall anlegen",
       "noRecalls": "Keine Recalls für diesen Patienten",
@@ -7435,6 +7424,137 @@
       "promotionalMessages": "Angebote und Neuigkeiten",
       "birthdayWishes": "Geburtstagsgrüße",
       "failed": "Die Einstellung konnte nicht gespeichert werden"
+    },
+    "info": {
+      "remarks": "Bemerkungen",
+      "otherPhone": "Weiteres Telefon",
+      "copy": "{value} kopieren",
+      "copied": "Kopiert",
+      "copyFailed": "Kopieren nicht möglich",
+      "archiveSection": "Patienten archivieren",
+      "archiveHint": "Blendet den Patienten in Listen und Suchen aus und sagt anstehende Termine ab. Die Akte bleibt erhalten.",
+      "archivedTitle": "Dieser Patient ist archiviert",
+      "archivedHint": "Stellen Sie den Patienten wieder her, damit er wieder in Listen und Suchen erscheint."
+    },
+    "billing": {
+      "title": "Rechnungsangaben",
+      "description": "Füllen Sie dies aus, um jemand anderem die Rechnung zu stellen. Für leere Felder gelten die Angaben des Patienten.",
+      "billingName": "Rechnung an",
+      "billingTaxId": "Steuernummer",
+      "billingEmail": "E-Mail für Rechnungen",
+      "billingAddress": "Rechnungsadresse",
+      "contactEmail": "E-Mail des Kontakts"
+    },
+    "medical": {
+      "edit": "Bearbeiten",
+      "noAllergies": "Keine Allergien erfasst",
+      "none": "Nichts erfasst",
+      "formDesc": "Was alle Behandelnden wissen sollten",
+      "hasAllergies": "Hat Allergien",
+      "kind": "Art oder Einzelheiten",
+      "kindOf": "Einzelheiten: {condition}",
+      "other": "Weitere Erkrankungen",
+      "notes": "Bemerkungen",
+      "cancel": "Abbrechen",
+      "save": "Speichern",
+      "failed": "Die Anamnese konnte nicht gespeichert werden"
+    },
+    "estimates": {
+      "title": "Kostenvoranschläge",
+      "description": "Der Preis jedes Behandlungsplans und ob der Patient zugestimmt hat",
+      "new": "Neuer Kostenvoranschlag",
+      "empty": "Noch keine Kostenvoranschläge",
+      "all": "Alle Behandlungspläne",
+      "state": {
+        "draft": "Entwurf",
+        "sent": "Wartet auf Antwort",
+        "accepted": "Angenommen",
+        "cancelled": "Storniert"
+      }
+    },
+    "totals": {
+      "budgeted": "Veranschlagt",
+      "underWay": "In Arbeit",
+      "completed": "Abgeschlossen",
+      "invoiced": "Berechnet",
+      "paid": "Bezahlt",
+      "due": "Offener Betrag"
+    },
+    "history": {
+      "title": "Das Zahnschema im Zeitverlauf",
+      "slider": "Anzuzeigender Tag",
+      "now": "Jetzt",
+      "backToNow": "Zurück zu jetzt",
+      "chartNow": "Zahnschema jetzt",
+      "chartOn": "Zahnschema am {date}",
+      "changes": "Änderungen an diesem Tag",
+      "allChanges": "Alle Änderungen",
+      "noChanges": "Noch nichts erfasst",
+      "teeth": "Zähne: {teeth}",
+      "wholeMouth": "Ganzer Mund",
+      "kind": {
+        "found": "Befund",
+        "resolved": "Behandelt",
+        "planned": "Geplant",
+        "performed": "Erledigt"
+      }
+    },
+    "activity": {
+      "filterLabel": "Anzeigen",
+      "filter": {
+        "all": "Alle",
+        "visits": "Besuche",
+        "treatments": "Behandlungen",
+        "notes": "Notizen",
+        "financial": "Finanzen",
+        "medical": "Anamnese",
+        "documents": "Dokumente",
+        "communications": "Nachrichten"
+      },
+      "kind": {
+        "visit": "Termin",
+        "registered": "Patient angelegt",
+        "performed": "Behandlung durchgeführt",
+        "treatment": "Behandlung",
+        "planCreated": "Behandlungsplan erstellt",
+        "planItemDone": "Geplante Behandlung abgeschlossen",
+        "prescription": "Rezept",
+        "labOrder": "Laborauftrag",
+        "note": "Notiz",
+        "estimateAccepted": "Kostenvoranschlag angenommen",
+        "invoice": "Rechnung",
+        "payment": "Zahlung zur Rechnung",
+        "medicalHistory": "Anamnese aktualisiert",
+        "document": "Dokument hinzugefügt",
+        "sms": "SMS",
+        "email": "E-Mail"
+      },
+      "message": {
+        "PENDING": "Wartet",
+        "QUEUED": "Wartet",
+        "SENT": "Gesendet",
+        "DELIVERED": "Zugestellt",
+        "FAILED": "Fehlgeschlagen",
+        "CANCELLED": "Abgebrochen"
+      },
+      "period": {
+        "ahead": "Demnächst",
+        "today": "Heute",
+        "week": "Diese Woche",
+        "month": "Dieser Monat",
+        "earlier": "Früher"
+      },
+      "with": "Dr. {name}",
+      "by": "von {name}",
+      "teeth": "Zähne: {teeth}",
+      "empty": "Noch nichts dieser Art",
+      "showAll": "Alles anzeigen",
+      "more": "Mehr anzeigen",
+      "end": "Ende des Verlaufs",
+      "count": "{count, plural, one {# Eintrag} other {# Einträge}}",
+      "failed": "Der Verlauf konnte nicht geladen werden",
+      "retry": "Erneut versuchen",
+      "loading": "Wird geladen"
     },
     "payments": {
       "title": "Zahlungen",
@@ -7462,7 +7582,12 @@
       "title": "Behandlungspläne",
       "new": "Neuer Plan",
       "empty": "Noch keine Behandlungspläne",
-      "progress": "{done} von {total} erledigt"
+      "progress": "{done} von {total} erledigt",
+      "group": {
+        "active": "Aktive Pläne",
+        "closed": "Abgeschlossen oder storniert"
+      },
+      "book": "Termin buchen"
     },
     "plan": {
       "failed": "Die Änderung konnte nicht gespeichert werden",
@@ -7474,6 +7599,13 @@
       "emergency": "Notfallkontakt"
     },
     "diagnosed": {
+      "performed": "Erledigt",
+      "note": "Notiz zu {name} schreiben",
+      "recall": "Recall nach {name} anlegen",
+      "recallSaved": "Recall gespeichert",
+      "complete": "Befund abgeschlossen?",
+      "completeHint": "Fassen Sie das Nötige in einem Behandlungsplan mit Preisen zusammen.",
+      "createPlan": "Behandlungsplan erstellen",
       "title": "Erfasste Befunde",
       "empty": "Keine Befunde erfasst",
       "emptyHint": "Wählen Sie im Schema einen Zahn und den Befund.",

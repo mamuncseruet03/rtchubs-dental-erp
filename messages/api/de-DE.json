@@ -647,5 +647,7 @@
   "Failed to save the note": "Die Notiz konnte nicht gespeichert werden",
   "Note not found": "Notiz nicht gefunden",
   "Failed to load the message preferences": "Die Nachrichteneinstellungen konnten nicht geladen werden",
-  "Failed to save the message preferences": "Die Nachrichteneinstellungen konnten nicht gespeichert werden"
+  "Failed to save the message preferences": "Die Nachrichteneinstellungen konnten nicht gespeichert werden",
+  "Check the medical history: a text is too long": "Prüfen Sie die Anamnese: Ein Text ist zu lang",
+  "Failed to save the medical history": "Die Anamnese konnte nicht gespeichert werden"
 }

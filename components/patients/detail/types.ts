@@ -21,6 +21,11 @@ export interface Patient {
   emergencyContactName?: string
   emergencyContactPhone?: string
   emergencyContactRelation?: string
+  emergencyContactEmail?: string | null
+  billingName?: string | null
+  billingTaxId?: string | null
+  billingEmail?: string | null
+  billingAddress?: string | null
   // The MedicalHistory record, as the API sends it.
   medicalHistory?: {
     hasAllergies: boolean
@@ -43,6 +48,7 @@ export interface Patient {
     isPregnant: boolean
     otherConditions: string | null
     currentMedications: string | null
+    additionalNotes?: string | null
   } | null
   appointments: any[]
   treatments: any[]

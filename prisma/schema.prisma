@@ -539,6 +539,14 @@ model Patient {
   emergencyContactName     String?
   emergencyContactPhone    String?
   emergencyContactRelation String?
+  emergencyContactEmail    String?
+
+  // Who invoices are made out to, if not the patient. Blank fields fall back
+  // to the patient's own.
+  billingName    String?
+  billingTaxId   String?
+  billingEmail   String?
+  billingAddress String? @db.Text
 
   // Locale override for the patient portal. NULL means "inherit from the
   // clinic" — same reasoning as User.locale above.

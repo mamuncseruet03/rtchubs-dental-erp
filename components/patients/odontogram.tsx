@@ -14,6 +14,7 @@ import {
   ARCHES,
   isPrimary,
   isUpper,
+  parseSurfaces,
   parseTeeth,
   SURFACES,
   type Dentition,
@@ -88,6 +89,8 @@ interface OdontogramProps {
   /** Shows this plan's work and adds to it, rather than to a plan of choice. */
   planId?: string
   onChanged: () => Promise<void> | void
+  /** In place of the usual heading. */
+  title?: string
   /** The one tooth that is selected, if it is only one. */
   onTooth?: (tooth: number | null) => void
 }
@@ -127,7 +130,14 @@ export function Odontogram(props: OdontogramProps) {
   )
   // Done at a visit but not written up as a treatment: only the plan knows.
   const done = planned.filter((i) => i.status === 'COMPLETED' && !i.treatmentId)
-  const open = planned.filter((i) => i.status !== 'COMPLETED')
+  // Planned work of a plan, and treatments that were set up without one.
+  const inPlan = new Set(planned.map((i) => i.treatmentId))
+  const open = [
+    ...planned.filter((i) => i.status !== 'COMPLETED'),
+    ...data.treatments
+      .filter((x) => ['PLANNED', 'IN_PROGRESS'].includes(x.status) && !inPlan.has(x.id))
+      .map((x) => ({ ...x, plan: null })),
+  ]
   const performed = data.treatments.filter((x) => x.status === 'COMPLETED')
   const active = data.findings.filter((f) => !f.resolvedDate)
 
@@ -148,14 +158,22 @@ export function Odontogram(props: OdontogramProps) {
         tChart(`condition.${f.condition}`)
       )
     }
-    for (const x of [...performed, ...done]) {
-      for (const tooth of parseTeeth(x.toothNumbers)) {
-        add(tooth, procedureMark(x.procedure, true), `${x.procedure.name} (${t('performed')})`)
-      }
-    }
-    for (const x of open) {
-      for (const tooth of parseTeeth(x.toothNumbers)) {
-        add(tooth, procedureMark(x.procedure, false), `${x.procedure.name} (${t('planned')})`)
+    for (const [work, state] of [
+      [[...performed, ...done], 'performed'],
+      [open, 'planned'],
+    ] as const) {
+      for (const x of work) {
+        for (const tooth of parseTeeth(x.toothNumbers)) {
+          const surfaces = parseSurfaces(x.toothNumbers, tooth)
+          add(
+            tooth,
+            {
+              ...procedureMark(x.procedure, state === 'performed'),
+              surfaces: surfaces.length ? surfaces : undefined,
+            },
+            `${x.procedure.name} (${t(state)})`
+          )
+        }
       }
     }
     return byTooth
@@ -322,7 +340,7 @@ export function Odontogram(props: OdontogramProps) {
   return (
     <Card>
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-        <CardTitle>{t('title')}</CardTitle>
+        <CardTitle>{props.title ?? t('title')}</CardTitle>
         <div className="flex rounded-md border p-0.5" role="group" aria-label={t('dentition')}>
           {(['permanent', 'primary'] as const).map((d) => (
             <Button

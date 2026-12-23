@@ -35,6 +35,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
             city: true,
             state: true,
             pincode: true,
+            billingName: true,
+            billingTaxId: true,
+            billingEmail: true,
+            billingAddress: true,
           },
         },
         items: {

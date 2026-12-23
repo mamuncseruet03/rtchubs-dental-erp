@@ -49,7 +49,7 @@ import {
   calculatePlanProgress,
 } from '@/lib/treatment-utils'
 
-import { MedicalHistoryCard } from '@/components/patients/detail/info'
+import { MedicalHistoryCard } from '@/components/patients/detail/medical-history'
 import type { Patient } from '@/components/patients/detail/types'
 import { isOpenPlan, type ClinicalData } from '@/components/patients/clinical-types'
 import { PatientNotes } from '@/components/patients/notes'

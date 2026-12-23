@@ -18,3 +18,6 @@ export function patientAge(
   const birthday = Date.UTC(now.getUTCFullYear(), born.getUTCMonth(), born.getUTCDate())
   return now.getTime() < birthday ? years - 1 : years
 }
+
+/** Patients copied in to try things out (see scripts/remove-demo-patients.ts). */
+export const DEMO_PREFIX = 'DEMO-'

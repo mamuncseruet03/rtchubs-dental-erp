@@ -14,6 +14,9 @@ const nextConfig = {
     unoptimized: true,
   },
   experimental: {
+    // The dev server's cache on disk grows to gigabytes and once filled the drive,
+    // after which every page failed with "Internal Server Error".
+    turbopackFileSystemCacheForDev: false,
     serverActions: {
       bodySizeLimit: '10mb',
     },

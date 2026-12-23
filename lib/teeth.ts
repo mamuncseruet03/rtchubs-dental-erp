@@ -38,3 +38,17 @@ export function parseTeeth(text: string | null | undefined): number[] {
 
 export const SURFACES = ['mesial', 'distal', 'occlusal', 'buccal', 'lingual'] as const
 export type Surface = (typeof SURFACES)[number]
+
+const LETTERS: Record<string, Surface> = {
+  M: 'mesial',
+  D: 'distal',
+  O: 'occlusal',
+  B: 'buccal',
+  L: 'lingual',
+}
+
+/** The surfaces named after a tooth, as in "17 (O, D)"; none if it has none. */
+export function parseSurfaces(text: string | null | undefined, tooth: number): Surface[] {
+  const named = text?.match(new RegExp(`\\b${tooth}\\s*\\(([MDOBL,\\s]+)\\)`))?.[1] ?? ''
+  return [...new Set((named.match(/[MDOBL]/g) ?? []).map((letter) => LETTERS[letter]))]
+}

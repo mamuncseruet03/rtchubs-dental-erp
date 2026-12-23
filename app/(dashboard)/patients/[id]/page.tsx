@@ -28,12 +28,13 @@ import { PatientFormSubmissions } from '@/components/forms/patient-form-submissi
 import { PatientInsurance } from '@/components/insurance/patient-insurance'
 import { PatientActivity } from '@/components/patients/detail/activity'
 import { PatientDiagnosis, PatientPlans } from '@/components/patients/detail/clinical'
+import { ChartHistory } from '@/components/patients/detail/chart-history'
 import { PatientDocuments } from '@/components/patients/detail/documents'
+import { BillingTotals, PatientEstimates } from '@/components/patients/detail/estimates'
 import {
   PatientAppointments,
   PatientInvoices,
   PatientPayments,
-  PatientTreatments,
 } from '@/components/patients/detail/history'
 import { PatientInfo } from '@/components/patients/detail/info'
 import { PatientSummary } from '@/components/patients/detail/summary'
@@ -55,7 +56,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useToast } from '@/hooks/use-toast'
 import { useSession } from '@/lib/auth-client'
 import type { SessionUser } from '@/components/schedule/types'
-import { bloodGroupLabel, patientAge } from '@/lib/patient-format'
+import { bloodGroupLabel, DEMO_PREFIX, patientAge } from '@/lib/patient-format'
 
 const TABS = [
   ['summary', LayoutDashboard],
@@ -67,7 +68,7 @@ const TABS = [
 ] as const
 const VIEWS: Record<string, string[]> = {
   clinical: ['diagnosis', 'plans', 'appointments', 'history'],
-  administration: ['billing', 'payments', 'documents', 'forms', 'insurance'],
+  administration: ['estimates', 'billing', 'payments', 'documents', 'forms', 'insurance'],
 }
 
 export default function PatientDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -182,6 +183,7 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
   }
 
   const age = patientAge(patient)
+  const isCare = ['ADMIN', 'DOCTOR', 'RECEPTIONIST'].includes(role ?? '')
   const history = patient.medicalHistory
   const allergies = [
     history?.drugAllergies,
@@ -193,6 +195,7 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
       {VIEWS[tab]?.map((v) => (
         <TabsTrigger key={v} value={v}>
           {tRecord(`view.${v}`)}
+          {v === 'estimates' && !!clinical?.plans.length && ` (${clinical.plans.length})`}
         </TabsTrigger>
       ))}
     </TabsList>
@@ -233,6 +236,11 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
               {age !== null && ` · ${tRecord('age', { age })}`}
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
+              {patient.patientId.startsWith(DEMO_PREFIX) && (
+                <Badge className="bg-amber-500 text-black hover:bg-amber-500">
+                  {tRecord('demo')}
+                </Badge>
+              )}
               {patient.isActive === false && <Badge>{tRecord('archived')}</Badge>}
               {patient.gender && (
                 <Badge variant="outline">
@@ -330,10 +338,21 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
         </TabsList>
 
         <TabsContent value="summary">
-          <PatientSummary patient={patient} data={clinical} role={role} onOpen={open} />
+          <PatientSummary
+            patient={patient}
+            data={clinical}
+            role={role}
+            onOpen={open}
+            onChanged={load}
+          />
         </TabsContent>
         <TabsContent value="info">
-          <PatientInfo patient={patient} />
+          <PatientInfo
+            patient={patient}
+            canEditHistory={isCare}
+            onChanged={load}
+            onSetActive={setActive}
+          />
         </TabsContent>
         <TabsContent value="clinical">
           <Tabs value={view} onValueChange={(next) => open('clinical', next)}>
@@ -356,14 +375,18 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
               <PatientAppointments patient={patient} />
             </TabsContent>
             <TabsContent value="history">
-              <PatientTreatments patient={patient} />
+              {clinical && <ChartHistory patient={patient} data={clinical} />}
             </TabsContent>
           </Tabs>
         </TabsContent>
         <TabsContent value="administration">
           <Tabs value={view} onValueChange={(next) => open('administration', next)}>
             {views}
+            <TabsContent value="estimates">
+              {clinical && <PatientEstimates patientId={patient.id} data={clinical} role={role} />}
+            </TabsContent>
             <TabsContent value="billing">
+              {clinical && <BillingTotals data={clinical} />}
               <PatientInvoices patient={patient} />
             </TabsContent>
             <TabsContent value="payments">
@@ -384,10 +407,7 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
           <PatientDocuments patient={patient} onChanged={load} gallery />
         </TabsContent>
         <TabsContent value="activity">
-          <PatientActivity
-            patientId={patient.id}
-            canSeeNotes={['ADMIN', 'DOCTOR', 'RECEPTIONIST'].includes(role ?? '')}
-          />
+          <PatientActivity patientId={patient.id} canSeeNotes={isCare} />
         </TabsContent>
       </Tabs>
       {ConfirmDialogComponent}

@@ -1,6 +1,8 @@
+// @ts-nocheck
 import { describe, expect, it } from 'vitest'
+import { clinicalAt } from '@/components/patients/clinical-types'
 import { patientAge } from '@/lib/patient-format'
-import { ARCHES, isTooth, parseTeeth, toothKind } from '@/lib/teeth'
+import { ARCHES, isTooth, parseSurfaces, parseTeeth, toothKind } from '@/lib/teeth'
 
 describe('teeth', () => {
   it('has 32 permanent and 20 primary teeth, in the order they are seen', () => {
@@ -42,5 +44,52 @@ describe('patientAge', () => {
     expect(patientAge({ dateOfBirth: '1998-12-23' }, now)).toBe(28)
     expect(patientAge({ dateOfBirth: null, age: 40 }, now)).toBe(40)
     expect(patientAge({}, now)).toBeNull()
+  })
+})
+
+describe('parseSurfaces', () => {
+  it('reads the surfaces written after a tooth', () => {
+    expect(parseSurfaces('17 (O, D)', 17)).toEqual(['occlusal', 'distal'])
+    expect(parseSurfaces('17 (O), 27 (MO)', 27)).toEqual(['mesial', 'occlusal'])
+    expect(parseSurfaces('17, 27 (MO)', 17)).toEqual([])
+    expect(parseSurfaces(null, 17)).toEqual([])
+  })
+})
+
+describe('clinicalAt', () => {
+  const at = (day) => new Date(`${day}T23:59:59Z`)
+  const data = {
+    findings: [
+      { id: 'f1', diagnosedDate: '2024-01-01T10:00:00Z', resolvedDate: '2024-03-01T10:00:00Z' },
+    ],
+    treatments: [
+      {
+        id: 't1',
+        status: 'COMPLETED',
+        createdAt: '2024-01-05T10:00:00Z',
+        endTime: '2024-03-01T10:00:00Z',
+      },
+    ],
+    plans: [
+      {
+        id: 'p1',
+        createdAt: '2024-02-01T10:00:00Z',
+        items: [
+          { id: 'i1', status: 'COMPLETED', treatmentId: 't1', updatedAt: '2024-04-01T10:00:00Z' },
+        ],
+      },
+    ],
+  }
+  it('undoes what had not happened yet', () => {
+    const january = clinicalAt(data, at('2024-01-31'))
+    expect(january.findings[0].resolvedDate).toBeNull()
+    expect(january.treatments).toEqual([])
+    expect(january.plans).toEqual([])
+    const february = clinicalAt(data, at('2024-02-28'))
+    expect(february.plans[0].items[0].status).toBe('PENDING')
+    const march = clinicalAt(data, at('2024-03-02'))
+    expect(march.findings[0].resolvedDate).not.toBeNull()
+    expect(march.plans[0].items[0].status).toBe('COMPLETED')
+    expect(march.treatments).toHaveLength(1)
   })
 })

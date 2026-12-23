@@ -39,6 +39,7 @@ export default function EditPatientPage() {
   const tEdit = useTranslations('patients.edit')
   const tGender = useTranslations('patients.gender')
   const tCommon = useTranslations('common')
+  const tBilling = useTranslations('record.billing')
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
 
@@ -62,6 +63,11 @@ export default function EditPatientPage() {
     emergencyContactName: '',
     emergencyContactPhone: '',
     emergencyContactRelation: '',
+    emergencyContactEmail: '',
+    billingName: '',
+    billingTaxId: '',
+    billingEmail: '',
+    billingAddress: '',
   })
 
   useEffect(() => {
@@ -92,6 +98,11 @@ export default function EditPatientPage() {
           emergencyContactName: p.emergencyContactName || '',
           emergencyContactPhone: p.emergencyContactPhone || '',
           emergencyContactRelation: p.emergencyContactRelation || '',
+          emergencyContactEmail: p.emergencyContactEmail || '',
+          billingName: p.billingName || '',
+          billingTaxId: p.billingTaxId || '',
+          billingEmail: p.billingEmail || '',
+          billingAddress: p.billingAddress || '',
         })
       } catch {
         toast({
@@ -145,6 +156,12 @@ export default function EditPatientPage() {
       if (form.emergencyContactPhone) payload.emergencyContactPhone = form.emergencyContactPhone
       if (form.emergencyContactRelation)
         payload.emergencyContactRelation = form.emergencyContactRelation
+      // Sent when empty too, so that they can be cleared.
+      payload.emergencyContactEmail = form.emergencyContactEmail.trim() || null
+      payload.billingName = form.billingName.trim() || null
+      payload.billingTaxId = form.billingTaxId.trim() || null
+      payload.billingEmail = form.billingEmail.trim() || null
+      payload.billingAddress = form.billingAddress.trim() || null
 
       const response = await fetch(`/api/patients/${patientId}`, {
         method: 'PUT',
@@ -424,6 +441,39 @@ export default function EditPatientPage() {
                 placeholder={t('relationPlaceholder')}
               />
             </div>
+            <div className="space-y-2">
+              <Label htmlFor="emergencyContactEmail">{tBilling('contactEmail')}</Label>
+              <Input
+                id="emergencyContactEmail"
+                type="email"
+                maxLength={190}
+                value={form.emergencyContactEmail}
+                onChange={(e) => updateField('emergencyContactEmail', e.target.value)}
+              />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card id="billing" className="scroll-mt-4">
+          <CardHeader>
+            <CardTitle>{tBilling('title')}</CardTitle>
+            <CardDescription>{tBilling('description')}</CardDescription>
+          </CardHeader>
+          <CardContent className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {(['billingName', 'billingTaxId', 'billingEmail', 'billingAddress'] as const).map(
+              (key) => (
+                <div key={key} className="space-y-2">
+                  <Label htmlFor={key}>{tBilling(key)}</Label>
+                  <Input
+                    id={key}
+                    type={key === 'billingEmail' ? 'email' : 'text'}
+                    maxLength={190}
+                    value={form[key]}
+                    onChange={(e) => updateField(key, e.target.value)}
+                  />
+                </div>
+              )
+            )}
           </CardContent>
         </Card>
 

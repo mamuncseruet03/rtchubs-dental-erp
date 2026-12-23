@@ -5,6 +5,7 @@ import { NextRequest } from 'next/server'
 vi.mock('@/lib/prisma', () => import('../__mocks__/prisma'))
 vi.mock('@/lib/api-helpers', () => ({ requireAuthAndRole: vi.fn() }))
 
+import { PUT as saveHistory } from '@/app/api/patients/[id]/medical-history/route'
 import { DELETE as deleteNote } from '@/app/api/patients/[id]/notes/[noteId]/route'
 import { POST as addNote } from '@/app/api/patients/[id]/notes/route'
 import { POST as perform } from '@/app/api/patients/[id]/performed/route'
@@ -124,5 +125,26 @@ describe('notes', () => {
     expect(byAuthor.where).toMatchObject({ authorId: 'u1', hospitalId: 'h1' })
     expect(byAdmin.where).not.toHaveProperty('authorId')
     expect(byAdmin.data.deletedAt).toBeInstanceOf(Date)
+  })
+})
+
+describe('medical history', () => {
+  it('is saved for a patient that had none, and drops the AI summary made without it', async () => {
+    const res = await saveHistory(request({ hasDiabetes: true, diabetesType: 'Type 2' }), params)
+    expect(res.status).toBe(200)
+    expect(prisma.medicalHistory.upsert).toHaveBeenCalledWith({
+      where: { patientId: 'p1' },
+      update: { hasDiabetes: true, diabetesType: 'Type 2' },
+      create: { patientId: 'p1', hasDiabetes: true, diabetesType: 'Type 2' },
+    })
+    expect(vi.mocked(prisma.patient.update).mock.calls[0][0].data.aiSummaryAt).toBeNull()
+  })
+
+  it('refuses text that does not fit, and patients of another clinic', async () => {
+    const res = await saveHistory(request({ diabetesType: 'x'.repeat(200) }), params)
+    expect(res.status).toBe(400)
+    vi.mocked(prisma.patient.findFirst).mockResolvedValue(null)
+    expect((await saveHistory(request({ hasAsthma: true }), params)).status).toBe(404)
+    expect(prisma.medicalHistory.upsert).not.toHaveBeenCalled()
   })
 })

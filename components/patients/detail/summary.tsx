@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { BellRing, CalendarPlus, FileText, Receipt, StickyNote } from 'lucide-react'
+import { BellRing, CalendarPlus, Calculator, FileUp } from 'lucide-react'
 import { Patient360 } from '@/components/ai/patient-360'
 import { useClinicFormatters } from '@/components/i18n/clinic-locale-provider'
 import { RecallForm } from '@/components/schedule/recall-form'
@@ -16,7 +16,7 @@ import { useToast } from '@/hooks/use-toast'
 import { formatTime } from '@/lib/appointment-utils'
 import { planProgress, type ClinicalData, type ClinicalVisit } from '../clinical-types'
 import { PatientNotes } from '../notes'
-import { MedicalHistoryCard } from './info'
+import { MedicalHistoryCard } from './medical-history'
 import type { Patient } from './types'
 
 interface SummaryProps {
@@ -25,19 +25,39 @@ interface SummaryProps {
   role?: string
   /** Opens another tab, and a view in it. */
   onOpen: (tab: string, view?: string) => void
+  onChanged: () => Promise<void> | void
 }
 
 /** The patient at a glance, and the usual next steps. */
-export function PatientSummary({ patient, data, role, onOpen }: SummaryProps) {
+export function PatientSummary({ patient, data, role, onOpen, onChanged }: SummaryProps) {
   const t = useTranslations('record.summary')
   const tChart = useTranslations('clinical.chart')
+  const tVisit = useTranslations('appointments.type')
   const fmt = useClinicFormatters()
   const plan =
     data?.plans.find((p) => p.status === 'IN_PROGRESS') ??
     data?.plans.find((p) => !['COMPLETED', 'CANCELLED'].includes(p.status))
   const progress = plan && planProgress(plan.items)
   const findings = data?.findings.filter((f) => !f.resolvedDate && f.condition !== 'HEALTHY') ?? []
+  // Found or planned, and not done yet.
+  const inPlan = new Set(data?.plans.flatMap((p) => p.items.map((i) => i.treatmentId)))
+  const untreated = [
+    ...findings.map((f) => ({
+      id: f.id,
+      name: tChart(`condition.${f.condition}`),
+      teeth: String(f.toothNumber) as string | null,
+    })),
+    ...(data?.plans ?? [])
+      .filter((p) => !['COMPLETED', 'CANCELLED'].includes(p.status))
+      .flatMap((p) => p.items.filter((i) => !['COMPLETED', 'CANCELLED'].includes(i.status)))
+      .map((i) => ({ id: i.id, name: i.procedure.name, teeth: i.toothNumbers })),
+    ...(data?.treatments ?? [])
+      .filter((x) => x.status !== 'COMPLETED' && !inPlan.has(x.id))
+      .map((x) => ({ id: x.id, name: x.procedure.name, teeth: x.toothNumbers })),
+  ]
   const book = `/schedule?book=${patient.id}`
+  const canCare = !!role && ['ADMIN', 'DOCTOR', 'RECEPTIONIST'].includes(role)
+  const [recalling, setRecalling] = useState(false)
 
   const visit = (v: ClinicalVisit) => (
     <Link href={`/appointments/${v.id}`} className="block hover:underline">
@@ -46,6 +66,9 @@ export function PatientSummary({ patient, data, role, onOpen }: SummaryProps) {
       </p>
       <p className="text-sm text-muted-foreground">
         Dr. {v.doctor.firstName} {v.doctor.lastName}
+      </p>
+      <p className="line-clamp-2 text-sm text-muted-foreground">
+        {v.reason || (tVisit.has(v.type) ? tVisit(v.type) : v.type)}
       </p>
     </Link>
   )
@@ -57,8 +80,6 @@ export function PatientSummary({ patient, data, role, onOpen }: SummaryProps) {
 
   return (
     <div className="space-y-6">
-      <Patient360 patientId={patient.id} />
-
       {data && (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           <Tile title={t('activePlan')}>
@@ -113,24 +134,34 @@ export function PatientSummary({ patient, data, role, onOpen }: SummaryProps) {
             {more(t('openBilling'), () => onOpen('administration', 'billing'))}
           </Tile>
           <Tile title={t('diagnoses')}>
-            {findings.length === 0 ? (
+            {untreated.length === 0 ? (
               <p className="text-muted-foreground">{t('noDiagnoses')}</p>
             ) : (
-              <ul className="text-sm">
-                {findings.slice(0, 3).map((f) => (
-                  <li key={f.id}>
-                    {f.toothNumber}: {tChart(`condition.${f.condition}`)}
-                  </li>
-                ))}
-                {findings.length > 3 && (
-                  <li className="text-muted-foreground">
-                    {t('moreDiagnoses', { count: findings.length - 3 })}
-                  </li>
-                )}
-              </ul>
+              <>
+                <p className="text-lg font-semibold">
+                  {t('untreated', { count: untreated.length })}
+                </p>
+                <ul className="text-sm text-muted-foreground">
+                  {untreated.slice(0, 3).map((x) => (
+                    <li key={x.id}>
+                      {x.name}
+                      {x.teeth && ` (${x.teeth})`}
+                    </li>
+                  ))}
+                  {untreated.length > 3 && (
+                    <li>{t('moreDiagnoses', { count: untreated.length - 3 })}</li>
+                  )}
+                </ul>
+              </>
             )}
             {more(t('openChart'), () => onOpen('clinical', 'diagnosis'))}
           </Tile>
+          <MedicalHistoryCard patient={patient} onSaved={canCare ? onChanged : undefined} />
+        </div>
+      )}
+
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <div className="space-y-4">
           <Tile title={t('quickActions')}>
             <div className="grid grid-cols-2 gap-2">
               <Button asChild variant="outline" size="sm">
@@ -139,48 +170,37 @@ export function PatientSummary({ patient, data, role, onOpen }: SummaryProps) {
                   {t('visit')}
                 </Link>
               </Button>
-              <Button asChild variant="outline" size="sm">
-                <Link href={`/billing/invoices/new?patientId=${patient.id}`}>
-                  <Receipt className="mr-2 h-4 w-4" />
-                  {t('newInvoice')}
-                </Link>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => onOpen('administration', 'estimates')}
+              >
+                <Calculator className="mr-2 h-4 w-4" />
+                {t('estimate')}
               </Button>
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => onOpen('administration', 'documents')}
               >
-                <FileText className="mr-2 h-4 w-4" />
+                <FileUp className="mr-2 h-4 w-4" />
                 {t('document')}
               </Button>
-              <Button variant="outline" size="sm" onClick={() => onOpen('clinical', 'diagnosis')}>
-                <StickyNote className="mr-2 h-4 w-4" />
-                {t('openChart')}
-              </Button>
+              {canCare && (
+                <Button variant="outline" size="sm" onClick={() => setRecalling(true)}>
+                  <BellRing className="mr-2 h-4 w-4" />
+                  {t('setRecall')}
+                </Button>
+              )}
             </div>
           </Tile>
+          <Patient360 patientId={patient.id} />
         </div>
-      )}
-
-      <div className="grid items-start gap-6 lg:grid-cols-2">
-        <div className="space-y-6">
-          <MedicalHistoryCard
-            patient={patient}
-            action={
-              <Button asChild size="sm" variant="ghost">
-                <Link href={`/patients/${patient.id}/edit`}>{t('editHistory')}</Link>
-              </Button>
-            }
-          />
-          {role && ['ADMIN', 'DOCTOR', 'RECEPTIONIST'].includes(role) && (
-            <>
-              <Recalls patient={patient} />
-              <Preferences patientId={patient.id} />
-            </>
-          )}
-        </div>
-        <PatientNotes patientId={patient.id} role={role} />
+        {canCare && <Preferences patientId={patient.id} />}
       </div>
+
+      <PatientNotes patientId={patient.id} role={role} />
+      {canCare && <Recalls patient={patient} adding={recalling} onAdding={setRecalling} />}
     </div>
   )
 }
@@ -201,14 +221,21 @@ interface Recall {
   reason: string
   dueDate: string
   status: string
+  notes: string | null
 }
 
-function Recalls({ patient }: { patient: Patient }) {
+interface RecallsProps {
+  patient: Patient
+  /** The form for a new one is open. */
+  adding: boolean
+  onAdding: (open: boolean) => void
+}
+
+function Recalls({ patient, adding, onAdding }: RecallsProps) {
   const t = useTranslations('record.summary')
   const tRecall = useTranslations('schedule.recalls')
   const fmt = useClinicFormatters()
   const [data, setData] = useState<{ today: string; recalls: Recall[] } | null>(null)
-  const [adding, setAdding] = useState(false)
 
   const load = useCallback(async () => {
     const res = await fetch(`/api/recalls?patientId=${patient.id}`).catch(() => null)
@@ -225,7 +252,7 @@ function Recalls({ patient }: { patient: Patient }) {
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle>{t('recalls')}</CardTitle>
-        <Button size="sm" variant="outline" onClick={() => setAdding(true)}>
+        <Button size="sm" variant="outline" onClick={() => onAdding(true)}>
           <BellRing className="mr-2 h-4 w-4" />
           {t('setRecall')}
         </Button>
@@ -239,6 +266,7 @@ function Recalls({ patient }: { patient: Patient }) {
               <li key={r.id} className="flex items-center gap-2">
                 <span className="flex-1">
                   {fmt.formatDate(r.dueDate, { timeZone: 'UTC' })}: {tRecall(`reasons.${r.reason}`)}
+                  {r.notes && <span className="block text-muted-foreground">{r.notes}</span>}
                 </span>
                 <Badge variant="secondary">{t(`recallStatus.${r.status}`)}</Badge>
               </li>
@@ -253,9 +281,9 @@ function Recalls({ patient }: { patient: Patient }) {
         <RecallForm
           today={data.today}
           patient={patient}
-          onClose={() => setAdding(false)}
+          onClose={() => onAdding(false)}
           onSaved={() => {
-            setAdding(false)
+            onAdding(false)
             load()
           }}
         />
