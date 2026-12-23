@@ -7,6 +7,7 @@
 // external scheduler instead.
 
 import { logger } from '@/lib/logger'
+import { remindDueRecalls } from '@/lib/recalls'
 import { drainOutbox, type OutboxResult } from '@/lib/services/outbox.service'
 
 const DEFAULT_SECONDS = 60
@@ -53,6 +54,12 @@ export function startOutboxScheduler(): boolean {
       if (somethingHappened(result)) logger.info({ outbox: result }, '[outbox] run')
     } catch (err) {
       logger.error({ err }, '[outbox] run failed')
+    }
+    try {
+      const reminded = await remindDueRecalls()
+      if (reminded > 0) logger.info({ reminded }, '[recalls] reminders sent')
+    } catch (err) {
+      logger.error({ err }, '[recalls] run failed')
     } finally {
       running = false
     }

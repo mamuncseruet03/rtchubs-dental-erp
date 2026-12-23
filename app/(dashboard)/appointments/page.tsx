@@ -122,7 +122,6 @@ export default function AppointmentsPage() {
   const [statusFilter, setStatusFilter] = useState('all')
   const [typeFilter, setTypeFilter] = useState('all')
   const [dateFilter, setDateFilter] = useState('')
-  const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list')
 
   // AI no-show risk
   const [riskMap, setRiskMap] = useState<
@@ -295,19 +294,11 @@ export default function AppointmentsPage() {
             <p className="text-muted-foreground">{t('subtitle')}</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button
-              variant={viewMode === 'list' ? 'default' : 'outline'}
-              size="sm"
-              onClick={() => setViewMode('list')}
-            >
+            <Button variant="default" size="sm" aria-current="page">
               <List className="h-4 w-4 mr-2" />
               {t('viewList')}
             </Button>
-            <Button
-              variant={viewMode === 'calendar' ? 'default' : 'outline'}
-              size="sm"
-              onClick={() => setViewMode('calendar')}
-            >
+            <Button variant="outline" size="sm" onClick={() => router.push('/schedule')}>
               <CalendarDays className="h-4 w-4 mr-2" />
               {t('viewCalendar')}
             </Button>

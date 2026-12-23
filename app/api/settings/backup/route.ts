@@ -99,6 +99,11 @@ export async function GET(req: NextRequest) {
       data.holidays = await prisma.holiday.findMany({
         where: { hospitalId },
       })
+      data.clinicShifts = await prisma.clinicShift.findMany({ where: { hospitalId } })
+      data.staffShifts = await prisma.staffShift.findMany({ where: { hospitalId } })
+      data.scheduleExceptions = await prisma.scheduleException.findMany({ where: { hospitalId } })
+      data.recalls = await prisma.recall.findMany({ where: { hospitalId } })
+      data.chairs = await prisma.chair.findMany({ where: { hospitalId } })
     }
 
     // Create backup metadata

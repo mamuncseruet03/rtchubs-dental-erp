@@ -4,6 +4,9 @@ import { requireAuthAndRole } from '@/lib/api-helpers'
 import { handleCancellationWaitlist } from '@/lib/services/smart-scheduler'
 import { logger } from '@/lib/logger'
 import { translateError } from '@/lib/i18n/api-messages'
+import { canBook, linkPlanItems, syncVisit } from '@/lib/visit-links'
+import { findConflicts } from '@/lib/schedule-data'
+import { toDateKey } from '@/lib/schedule'
 
 // GET - Get single appointment
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -85,6 +88,8 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       chiefComplaint,
       notes,
       doctorId,
+      allowOverlap = false,
+      planItemIds,
     } = body
 
     // Check if appointment exists and belongs to this hospital
@@ -99,6 +104,21 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       )
     }
 
+    if (
+      planItemIds !== undefined &&
+      !(await canBook(prisma, {
+        hospitalId,
+        patientId: existingAppointment.patientId,
+        appointmentId: id,
+        planItemIds,
+      }))
+    ) {
+      return NextResponse.json(
+        { error: await translateError('A planned procedure is already booked or done') },
+        { status: 409 }
+      )
+    }
+
     // Build update data
     const updateData: any = {}
 
@@ -110,6 +130,9 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     if (chairNumber !== undefined) updateData.chairNumber = chairNumber
     if (appointmentType !== undefined) updateData.appointmentType = appointmentType
     if (status !== undefined) updateData.status = status
+    if (status === 'IN_PROGRESS' && existingAppointment.status !== 'IN_PROGRESS') {
+      updateData.startedAt = new Date()
+    }
     if (priority !== undefined) updateData.priority = priority
     if (chiefComplaint !== undefined) updateData.chiefComplaint = chiefComplaint
     if (notes !== undefined) updateData.notes = notes
@@ -117,6 +140,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
 
     // If rescheduling, check for conflicts
     if (
+      !allowOverlap &&
       (scheduledDate || scheduledTime || doctorId) &&
       status !== 'CANCELLED' &&
       status !== 'NO_SHOW'
@@ -140,7 +164,46 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
 
       if (conflictingAppointment) {
         return NextResponse.json(
-          { error: await translateError('Doctor already has an appointment at this time') },
+          {
+            error: await translateError('Doctor already has an appointment at this time'),
+            code: 'OVERLAP',
+          },
+          { status: 409 }
+        )
+      }
+    }
+
+    // Moving or lengthening it can also overlap one that starts at another
+    // time, or the chair's. Other edits to one that already overlaps are fine.
+    const date = updateData.scheduledDate ?? existingAppointment.scheduledDate
+    const time = scheduledTime ?? existingAppointment.scheduledTime
+    const doctor = doctorId ?? existingAppointment.doctorId
+    const chair = chairNumber === undefined ? existingAppointment.chairNumber : chairNumber
+    const length = duration ?? existingAppointment.duration
+    const moved =
+      (scheduledDate !== undefined &&
+        toDateKey(new Date(date)) !== toDateKey(new Date(existingAppointment.scheduledDate))) ||
+      time !== existingAppointment.scheduledTime ||
+      doctor !== existingAppointment.doctorId ||
+      (chair ?? null) !== (existingAppointment.chairNumber ?? null) ||
+      length > existingAppointment.duration
+    if (moved && !allowOverlap && status !== 'CANCELLED' && status !== 'NO_SHOW') {
+      const conflicts = await findConflicts({
+        hospitalId,
+        date,
+        time,
+        duration: length,
+        doctorId: doctor,
+        chairNumber: chair,
+        excludeId: id,
+      })
+      if (conflicts.length > 0) {
+        return NextResponse.json(
+          {
+            error: await translateError('This time overlaps another appointment'),
+            code: 'OVERLAP',
+            conflicts,
+          },
           { status: 409 }
         )
       }
@@ -176,6 +239,11 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
         },
       },
     })
+
+    if (planItemIds !== undefined) await linkPlanItems(prisma, id, planItemIds)
+    if (status !== undefined && status !== existingAppointment.status) {
+      await syncVisit(prisma, id, status)
+    }
 
     // Smart Scheduler: When appointment is cancelled, notify matching waitlist patients
     if (status === 'CANCELLED' && existingAppointment.status !== 'CANCELLED') {
@@ -260,6 +328,7 @@ export async function DELETE(
     }
 
     // Delete appointment (reminders will cascade)
+    await syncVisit(prisma, id, 'CANCELLED')
     await prisma.appointment.delete({
       where: { id },
     })

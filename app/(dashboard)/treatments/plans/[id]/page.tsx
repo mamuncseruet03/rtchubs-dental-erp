@@ -37,6 +37,7 @@ import {
   Edit,
   Printer,
   AlertCircle,
+  CalendarPlus,
   Play,
   ClipboardCheck,
 } from 'lucide-react'
@@ -47,6 +48,8 @@ import {
   calculatePlanProgress,
 } from '@/lib/treatment-utils'
 
+import { formatTime } from '@/lib/appointment-utils'
+
 interface TreatmentPlanItem {
   id: string
   priority: number
@@ -54,6 +57,12 @@ interface TreatmentPlanItem {
   estimatedCost: string | number
   notes: string | null
   status: string
+  appointment: {
+    id: string
+    scheduledDate: string
+    scheduledTime: string
+    status: string
+  } | null
   procedure: {
     id: string
     code: string
@@ -272,6 +281,14 @@ export default function TreatmentPlanDetailPage({ params }: { params: Promise<{ 
           )}
           {!['COMPLETED', 'CANCELLED'].includes(plan.status) && (
             <>
+              {plan.items.some((i) => i.status === 'PENDING') && (
+                <Link href={`/schedule?book=${plan.patient.id}&plan=${plan.id}`}>
+                  <Button variant="outline">
+                    <CalendarPlus className="h-4 w-4 mr-2" />
+                    {t('bookVisit')}
+                  </Button>
+                </Link>
+              )}
               <Link href={`/treatments/plans/${id}/edit`}>
                 <Button variant="outline">
                   <Edit className="h-4 w-4 mr-2" />
@@ -288,7 +305,7 @@ export default function TreatmentPlanDetailPage({ params }: { params: Promise<{ 
               </Button>
             </>
           )}
-          <Button variant="outline">
+          <Button variant="outline" onClick={() => window.print()}>
             <Printer className="h-4 w-4 mr-2" />
             {t('print')}
           </Button>
@@ -358,7 +375,18 @@ export default function TreatmentPlanDetailPage({ params }: { params: Promise<{ 
                       </TableCell>
                       <TableCell>{item.toothNumbers || '-'}</TableCell>
                       <TableCell>{fmt.formatCurrency(item.estimatedCost)}</TableCell>
-                      <TableCell>{getItemStatusBadge(item.status)}</TableCell>
+                      <TableCell>
+                        {getItemStatusBadge(item.status)}
+                        {item.appointment && (
+                          <Link
+                            href={`/appointments/${item.appointment.id}`}
+                            className="mt-1 block text-xs text-primary hover:underline"
+                          >
+                            {fmt.formatDate(item.appointment.scheduledDate, { timeZone: 'UTC' })}{' '}
+                            {formatTime(item.appointment.scheduledTime)}
+                          </Link>
+                        )}
+                      </TableCell>
                       <TableCell>
                         {item.status === 'PENDING' && plan.status === 'IN_PROGRESS' && (
                           <Link

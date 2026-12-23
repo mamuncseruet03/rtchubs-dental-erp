@@ -104,6 +104,10 @@ model Hospital {
   subscription           Subscription?
   attendance             Attendance[]
   staffShifts            StaffShift[]
+  clinicShifts           ClinicShift[]
+  scheduleExceptions     ScheduleException[]
+  recalls                Recall[]
+  chairs                 Chair[]
   leaves                 Leave[]
   aiConversations        AIConversation[]
   aiSkillExecutions      AISkillExecution[]
@@ -415,6 +419,7 @@ model Staff {
   prescriptions      Prescription[]
   attendance         Attendance[]
   shifts             StaffShift[]
+  scheduleExceptions ScheduleException[]
   leaves             Leave[]
   videoConsultations VideoConsultation[] @relation("DoctorVideoConsultations")
   documents          StaffDocument[]
@@ -443,6 +448,8 @@ model Attendance {
   @@index([date])
 }
 
+// A staff member's own weekly hours. A day can have several shifts (a morning
+// and an evening one). Someone with no shifts at all follows the clinic's hours.
 model StaffShift {
   id         String  @id @default(cuid())
   hospitalId String
@@ -455,7 +462,7 @@ model StaffShift {
   hospital Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
   staff    Staff    @relation(fields: [staffId], references: [id])
 
-  @@unique([staffId, dayOfWeek])
+  @@index([staffId, dayOfWeek])
   @@index([hospitalId])
 }
 
@@ -544,6 +551,7 @@ model Patient {
 
   hospital           Hospital            @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
   medicalHistory     MedicalHistory?
+  recalls            Recall[]
   appointments       Appointment[]
   treatments         Treatment[]
   treatmentPlans     TreatmentPlan[]
@@ -664,6 +672,7 @@ model Appointment {
   checkedInAt  DateTime?
   checkedOutAt DateTime?
   waitTime     Int?
+  startedAt    DateTime? // when treatment began (status IN_PROGRESS)
 
   chiefComplaint String? @db.Text
   notes          String? @db.Text
@@ -683,6 +692,8 @@ model Appointment {
   treatments        Treatment[]
   reminders         AppointmentReminder[]
   videoConsultation VideoConsultation?
+  planItems         TreatmentPlanItem[]
+  recalls           Recall[]
 
   @@unique([hospitalId, appointmentNo])
   @@index([hospitalId])
@@ -690,6 +701,107 @@ model Appointment {
   @@index([patientId])
   @@index([doctorId])
   @@index([status])
+}
+
+// The clinic's weekly hours as separate shifts, set on the Schedule page. When a
+// clinic has none, Hospital.workingHours applies (lib/schedule.ts); the Schedule
+// page keeps that field in step, and saving new hours in Settings → Clinic
+// replaces these rows.
+model ClinicShift {
+  id         String @id @default(cuid())
+  hospitalId String
+  dayOfWeek  Int // 0 = Sunday … 6 = Saturday, as StaffShift
+  startTime  String // HH:MM, clinic local time
+  endTime    String
+
+  hospital Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+
+  @@index([hospitalId, dayOfWeek])
+}
+
+// Dates on which the usual weekly hours don't apply: for the whole clinic when
+// staffId is null, else for that staff member.
+model ScheduleException {
+  id         String                @id @default(cuid())
+  hospitalId String
+  staffId    String?
+  startDate  DateTime              @db.Date
+  endDate    DateTime              @db.Date
+  kind       ScheduleExceptionKind
+  hours      Json? // CUSTOM_HOURS only: [{"startTime": "09:00", "endTime": "13:00"}]
+  reason     String?
+  createdAt  DateTime              @default(now())
+  updatedAt  DateTime              @updatedAt
+
+  hospital Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  staff    Staff?   @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([hospitalId, startDate, endDate])
+  @@index([staffId])
+}
+
+enum ScheduleExceptionKind {
+  CLOSED // closed, or time off for a staff member
+  CUSTOM_HOURS
+}
+
+// A treatment chair. Appointment.chairNumber holds its number.
+model Recall {
+  id         String @id @default(cuid())
+  hospitalId String
+  patientId  String
+
+  reason  RecallReason @default(CHECK_UP)
+  dueDate DateTime     @db.Date
+  notes   String?
+  status  RecallStatus @default(OPEN)
+
+  // The visit it was booked as, if any.
+  appointmentId String?
+
+  lastRemindedAt DateTime?
+  remindError    String? // why the last reminder could not be sent
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  hospital    Hospital     @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  patient     Patient      @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  appointment Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+
+  @@index([hospitalId, status, dueDate])
+  @@index([patientId])
+  @@index([appointmentId])
+}
+
+enum RecallReason {
+  CHECK_UP
+  CLEANING
+  FOLLOW_UP
+  TREATMENT
+  OTHER
+}
+
+enum RecallStatus {
+  OPEN
+  BOOKED
+  DONE
+  DISMISSED
+}
+
+model Chair {
+  id         String   @id @default(cuid())
+  hospitalId String
+  number     Int
+  name       String
+  color      String   @default("#3b82f6")
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  hospital Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+
+  @@unique([hospitalId, number])
 }
 
 model AppointmentReminder {
@@ -890,6 +1002,9 @@ model TreatmentPlanItem {
   estimatedCost Decimal                 @db.Decimal(10, 2)
   status        TreatmentPlanItemStatus @default(PENDING)
 
+  // The visit it is booked in, if any.
+  appointmentId String?
+
   notes String?
 
   createdAt DateTime @default(now())
@@ -897,8 +1012,10 @@ model TreatmentPlanItem {
 
   treatmentPlan TreatmentPlan @relation(fields: [treatmentPlanId], references: [id], onDelete: Cascade)
   procedure     Procedure     @relation(fields: [procedureId], references: [id])
+  appointment   Appointment?  @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
 
   @@index([treatmentPlanId])
+  @@index([appointmentId])
 }
 
 enum TreatmentPlanStatus {
@@ -2034,9 +2151,9 @@ model AuditLog {
   hospitalId String
   userId     String?
 
-  action     String
-  entityType String
-  entityId   String
+  action      String
+  entityType  String
+  entityId    String
   // What the record is called (a patient's name, an invoice number), so the
   // entry still reads after the record is gone.
   entityLabel String? @db.VarChar(191)

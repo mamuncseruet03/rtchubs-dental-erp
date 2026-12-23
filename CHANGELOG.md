@@ -11,6 +11,33 @@ before it are not itemized here; see the git history and the
 
 ## [Unreleased]
 
+Adds a Schedule. Includes two database migrations (`20261223120000_schedule`,
+`20261223150000_plan_visits_and_recalls`).
+
+### Added
+
+- **Schedule**: appointments by week, by day (a column for each doctor or chair)
+  and on a board of who is waiting, in a chair or finished. Click or drag to
+  book, drag to move or lengthen.
+- **Hours & Chairs**: several shifts a day for the clinic and for each doctor,
+  special dates, time off, and named chairs in place of the fixed 1 to 5.
+- Next free time, a check-in QR code for patients, and a report on how full the
+  schedule is.
+- **Calendar export**: the shown dates, or one visit, as an `.ics` file for
+  Google Calendar, Outlook and Apple Calendar. It holds no medical details.
+- **Booking from treatment plans**: a visit can be booked for planned
+  procedures. They are done when it is, and open again if it is called off.
+- **Recalls**: patients to invite back, with suggestions, and reminders by
+  email, SMS or WhatsApp. Automatic reminders are off until an admin turns
+  them on.
+
+### Changed
+
+- Booking or moving an appointment so that it overlaps another for the same
+  doctor or chair is refused with a 409 (`code: "OVERLAP"`) unless
+  `allowOverlap` is sent. Only an identical start time was checked before.
+- The three booking screens' free times all follow the same hours.
+
 ## [3.2.1] - 2026-12-06
 
 Fixes the setup wizard, which no newly signed-up clinic could reach, and a

@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { isSupportedLocale } from '@/lib/i18n/config'
 import { logger } from '@/lib/logger'
 import { translateError } from '@/lib/i18n/api-messages'
+import { sameWeek } from '@/lib/schedule'
 
 const optionalString = z.preprocess(
   (val) => (typeof val === 'string' && val.trim() === '' ? undefined : val),
@@ -139,6 +140,18 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json()
     const data = clinicInfoSchema.parse(body)
+
+    // This page saves one range a day. When someone changes it here, it takes
+    // the place of the separate shifts set on the Schedule page.
+    if (data.workingHours) {
+      const current = await prisma.hospital.findUnique({
+        where: { id: hospitalId },
+        select: { workingHours: true },
+      })
+      if (!sameWeek(current?.workingHours, data.workingHours)) {
+        await prisma.clinicShift.deleteMany({ where: { hospitalId } })
+      }
+    }
 
     const clinicInfo = await prisma.hospital.update({
       where: { id: hospitalId },

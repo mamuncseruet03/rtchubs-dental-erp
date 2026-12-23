@@ -74,9 +74,9 @@ describe.each(routes)('%s slots with weekly clinic hours', (_name, get) => {
       workingHours: weekly,
       patientPortalEnabled: true,
     })
-    vi.mocked(prisma.holiday.findFirst).mockResolvedValue(null)
+    vi.mocked(prisma.holiday.findMany).mockResolvedValue([])
     vi.mocked(prisma.staff.findFirst).mockResolvedValue({ id: 'd1' })
-    vi.mocked(prisma.staffShift.findUnique).mockResolvedValue(null)
+    vi.mocked(prisma.staffShift.findMany).mockResolvedValue([])
     vi.mocked(prisma.appointment.findMany).mockResolvedValue([])
   })
 
@@ -100,17 +100,15 @@ describe.each(routes)('%s slots with weekly clinic hours', (_name, get) => {
   })
 
   it('still offers a doctor’s own shift on a closed day', async () => {
-    vi.mocked(prisma.staffShift.findUnique).mockResolvedValue({
-      startTime: '10:00',
-      endTime: '11:00',
-    })
+    vi.mocked(prisma.staffShift.findMany).mockResolvedValue([
+      { staffId: 'd1', dayOfWeek: 0, startTime: '10:00', endTime: '11:00', isActive: true },
+    ])
     const res = await get(SUNDAY)
     const body = await res.json()
     expect(res.status).toBe(200)
     expect(body.slots.map((s) => s.time)).toEqual(['10:00', '10:30'])
-    // The shift is looked up for the date's own weekday, Sunday.
-    expect(prisma.staffShift.findUnique).toHaveBeenCalledWith({
-      where: { staffId_dayOfWeek: { staffId: 'd1', dayOfWeek: 0 } },
-    })
+    // It is the date's own weekday that counts, Sunday, not another's.
+    const monday = await (await get(MONDAY)).json()
+    expect(monday).toMatchObject({ available: false, slots: [] })
   })
 })

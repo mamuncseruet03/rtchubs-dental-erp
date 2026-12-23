@@ -18,6 +18,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { ArrowLeft, Calendar, Clock, User, Check, Loader2, Save } from 'lucide-react'
 import { formatTime } from '@/lib/appointment-utils'
+import { useChairs } from '@/hooks/use-chairs'
 
 interface Doctor {
   id: string
@@ -85,6 +86,7 @@ export default function EditAppointmentPage({ params }: { params: Promise<{ id: 
   const [appointmentType, setAppointmentType] = useState('CONSULTATION')
   const [priority, setPriority] = useState('NORMAL')
   const [chairNumber, setChairNumber] = useState('none')
+  const chairs = useChairs(Number(chairNumber) || null)
   const [chiefComplaint, setChiefComplaint] = useState('')
   const [notes, setNotes] = useState('')
 
@@ -441,11 +443,11 @@ export default function EditAppointmentPage({ params }: { params: Promise<{ id: 
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="none">{tEdit('notAssigned')}</SelectItem>
-                      <SelectItem value="1">{t('chair', { number: 1 })}</SelectItem>
-                      <SelectItem value="2">{t('chair', { number: 2 })}</SelectItem>
-                      <SelectItem value="3">{t('chair', { number: 3 })}</SelectItem>
-                      <SelectItem value="4">{t('chair', { number: 4 })}</SelectItem>
-                      <SelectItem value="5">{t('chair', { number: 5 })}</SelectItem>
+                      {chairs.map((chair) => (
+                        <SelectItem key={chair.number} value={String(chair.number)}>
+                          {chair.name}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>

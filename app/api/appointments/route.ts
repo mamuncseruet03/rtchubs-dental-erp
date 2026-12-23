@@ -4,6 +4,8 @@ import { requireAuthAndRole } from '@/lib/api-helpers'
 import { createRoom } from '@/lib/services/video.service'
 import { logger } from '@/lib/logger'
 import { translateError } from '@/lib/i18n/api-messages'
+import { canBook, linkPlanItems, linkRecall } from '@/lib/visit-links'
+import { findConflicts } from '@/lib/schedule-data'
 
 // Generate unique appointment number for the hospital
 async function generateAppointmentNo(hospitalId: string): Promise<string> {
@@ -194,6 +196,9 @@ export async function POST(request: NextRequest) {
       chiefComplaint,
       notes,
       isVirtual = false,
+      allowOverlap = false,
+      planItemIds = [],
+      recallId = null,
     } = body
 
     // Validate required fields
@@ -253,21 +258,59 @@ export async function POST(request: NextRequest) {
 
     // Check for conflicting appointments (same doctor, same time, same hospital)
     const appointmentDate = new Date(scheduledDate)
-    const existingAppointment = await prisma.appointment.findFirst({
-      where: {
-        hospitalId,
-        doctorId,
-        scheduledDate: appointmentDate,
-        scheduledTime,
-        status: {
-          notIn: ['CANCELLED', 'NO_SHOW', 'RESCHEDULED'],
-        },
-      },
-    })
+    const existingAppointment = allowOverlap
+      ? null
+      : await prisma.appointment.findFirst({
+          where: {
+            hospitalId,
+            doctorId,
+            scheduledDate: appointmentDate,
+            scheduledTime,
+            status: {
+              notIn: ['CANCELLED', 'NO_SHOW', 'RESCHEDULED'],
+            },
+          },
+        })
 
     if (existingAppointment) {
       return NextResponse.json(
-        { error: await translateError('Doctor already has an appointment at this time') },
+        {
+          error: await translateError('Doctor already has an appointment at this time'),
+          code: 'OVERLAP',
+        },
+        { status: 409 }
+      )
+    }
+
+    // One that starts at another time can still overlap, for the doctor or the
+    // chair. The schedule offers to book anyway, which sets allowOverlap.
+    if (!allowOverlap) {
+      const conflicts = await findConflicts({
+        hospitalId,
+        date: appointmentDate,
+        time: scheduledTime,
+        duration,
+        doctorId,
+        chairNumber,
+      })
+      if (conflicts.length > 0) {
+        return NextResponse.json(
+          {
+            error: await translateError('This time overlaps another appointment'),
+            code: 'OVERLAP',
+            conflicts,
+          },
+          { status: 409 }
+        )
+      }
+    }
+
+    if (
+      (planItemIds.length > 0 || recallId) &&
+      !(await canBook(prisma, { hospitalId, patientId, planItemIds, recallId }))
+    ) {
+      return NextResponse.json(
+        { error: await translateError('A planned procedure is already booked or done') },
         { status: 409 }
       )
     }
@@ -312,6 +355,9 @@ export async function POST(request: NextRequest) {
         },
       },
     })
+
+    if (planItemIds.length > 0) await linkPlanItems(prisma, appointment.id, planItemIds)
+    if (recallId) await linkRecall(prisma, appointment.id, recallId)
 
     // Auto-create video consultation for virtual appointments
     if (isVirtual) {

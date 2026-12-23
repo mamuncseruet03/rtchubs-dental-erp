@@ -68,6 +68,7 @@ const mockPrismaClient = {
     delete: vi.fn(),
     count: vi.fn(),
     groupBy: vi.fn(),
+    aggregate: vi.fn(),
   },
 
   // Staff
@@ -433,7 +434,7 @@ const mockPrismaClient = {
   leave: {
     findUnique: vi.fn(),
     findFirst: vi.fn(),
-    findMany: vi.fn(),
+    findMany: vi.fn(async () => []),
     create: vi.fn(),
     update: vi.fn(),
     delete: vi.fn(),
@@ -522,10 +523,49 @@ const mockPrismaClient = {
   holiday: {
     findUnique: vi.fn(),
     findFirst: vi.fn(),
-    findMany: vi.fn(),
+    findMany: vi.fn(async () => []),
     create: vi.fn(),
     update: vi.fn(),
     delete: vi.fn(),
+    count: vi.fn(),
+  },
+
+  // ClinicShift
+  clinicShift: {
+    findUnique: vi.fn(),
+    findFirst: vi.fn(),
+    findMany: vi.fn(async () => []),
+    create: vi.fn(),
+    createMany: vi.fn(),
+    update: vi.fn(),
+    delete: vi.fn(),
+    deleteMany: vi.fn(),
+    count: vi.fn(),
+  },
+
+  // ScheduleException
+  scheduleException: {
+    findUnique: vi.fn(),
+    findFirst: vi.fn(),
+    findMany: vi.fn(async () => []),
+    create: vi.fn(),
+    createMany: vi.fn(),
+    update: vi.fn(),
+    delete: vi.fn(),
+    deleteMany: vi.fn(),
+    count: vi.fn(),
+  },
+
+  // Chair
+  chair: {
+    findUnique: vi.fn(),
+    findFirst: vi.fn(),
+    findMany: vi.fn(async () => []),
+    create: vi.fn(),
+    createMany: vi.fn(),
+    update: vi.fn(),
+    delete: vi.fn(),
+    deleteMany: vi.fn(),
     count: vi.fn(),
   },
 
@@ -533,7 +573,7 @@ const mockPrismaClient = {
   staffShift: {
     findUnique: vi.fn(),
     findFirst: vi.fn(),
-    findMany: vi.fn(),
+    findMany: vi.fn(async () => []),
     create: vi.fn(),
     createMany: vi.fn(),
     update: vi.fn(),
@@ -787,6 +827,14 @@ const mockPrismaClient = {
   },
 
   // TreatmentPlanItem
+  recall: {
+    findFirst: vi.fn(),
+    findMany: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+    updateMany: vi.fn(),
+    count: vi.fn(),
+  },
   treatmentPlanItem: {
     findUnique: vi.fn(),
     findFirst: vi.fn(),
@@ -794,6 +842,7 @@ const mockPrismaClient = {
     create: vi.fn(),
     createMany: vi.fn(),
     update: vi.fn(),
+    updateMany: vi.fn(),
     delete: vi.fn(),
     deleteMany: vi.fn(),
     count: vi.fn(),

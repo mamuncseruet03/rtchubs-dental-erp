@@ -34,6 +34,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         },
         items: {
           include: {
+            appointment: {
+              select: { id: true, scheduledDate: true, scheduledTime: true, status: true },
+            },
             procedure: {
               select: {
                 id: true,
@@ -178,6 +181,8 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
           estimatedCost: item.estimatedCost || 0,
           notes: item.notes || null,
           status: item.status || 'PENDING',
+          // Recreated, so the visit it is booked in has to be carried over.
+          appointmentId: existingPlan.items.find((i) => i.id === item.id)?.appointmentId ?? null,
         })),
       })
     }

@@ -29,6 +29,7 @@ const publicRoutes = [
   '/invite/accept',
   '/portal',
   '/pay',
+  '/check-in',
 ]
 
 // Read the full session (incl. role) for role-gated prefixes. getSessionCookie

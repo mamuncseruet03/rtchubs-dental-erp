@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { requireAuthAndRole } from '@/lib/api-helpers'
 import { logger } from '@/lib/logger'
 import { translateError } from '@/lib/i18n/api-messages'
+import { syncVisit } from '@/lib/visit-links'
 
 // POST - Check out patient (complete appointment)
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -75,6 +76,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       },
     })
 
+    await syncVisit(prisma, id, 'COMPLETED')
     return NextResponse.json(updatedAppointment)
   } catch (error) {
     logger.error({ err: error }, 'Error checking out appointment:')

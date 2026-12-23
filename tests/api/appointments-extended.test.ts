@@ -299,9 +299,9 @@ describe('GET /api/appointments/slots', () => {
         lunchEnd: '14:00',
       }),
     } as any)
-    vi.mocked(prisma.holiday.findFirst).mockResolvedValue(null)
+    vi.mocked(prisma.holiday.findMany).mockResolvedValue([])
     vi.mocked(prisma.staff.findFirst).mockResolvedValue({ id: 'd1' } as any)
-    vi.mocked(prisma.staffShift.findUnique).mockResolvedValue(null)
+    vi.mocked(prisma.staffShift.findMany).mockResolvedValue([])
     vi.mocked(prisma.appointment.findMany).mockResolvedValue([])
 
     const req = makeRequest('http://localhost/api/appointments/slots?doctorId=d1&date=2026-03-15')
@@ -318,7 +318,10 @@ describe('GET /api/appointments/slots', () => {
     const { GET } = await import('@/app/api/appointments/slots/route')
 
     vi.mocked(prisma.hospital.findUnique).mockResolvedValue({ workingHours: null } as any)
-    vi.mocked(prisma.holiday.findFirst).mockResolvedValue({ name: 'Diwali' } as any)
+    vi.mocked(prisma.holiday.findMany).mockResolvedValue([
+      { name: 'Diwali', date: new Date('2026-03-15'), isRecurring: false },
+    ] as any)
+    vi.mocked(prisma.staff.findFirst).mockResolvedValue({ id: 'd1' } as any)
 
     const req = makeRequest('http://localhost/api/appointments/slots?doctorId=d1&date=2026-03-15')
     const res = await GET(req)
@@ -345,7 +348,7 @@ describe('GET /api/appointments/slots', () => {
     const { GET } = await import('@/app/api/appointments/slots/route')
 
     vi.mocked(prisma.hospital.findUnique).mockResolvedValue({ workingHours: null } as any)
-    vi.mocked(prisma.holiday.findFirst).mockResolvedValue(null)
+    vi.mocked(prisma.holiday.findMany).mockResolvedValue([])
     vi.mocked(prisma.staff.findFirst).mockResolvedValue(null)
 
     const req = makeRequest('http://localhost/api/appointments/slots?doctorId=bad&date=2026-03-15')
@@ -365,9 +368,9 @@ describe('GET /api/appointments/slots', () => {
         lunchEnd: '14:00',
       }),
     } as any)
-    vi.mocked(prisma.holiday.findFirst).mockResolvedValue(null)
+    vi.mocked(prisma.holiday.findMany).mockResolvedValue([])
     vi.mocked(prisma.staff.findFirst).mockResolvedValue({ id: 'd1' } as any)
-    vi.mocked(prisma.staffShift.findUnique).mockResolvedValue(null)
+    vi.mocked(prisma.staffShift.findMany).mockResolvedValue([])
     vi.mocked(prisma.appointment.findMany).mockResolvedValue([
       { scheduledTime: '09:00', duration: 30 },
     ] as any)

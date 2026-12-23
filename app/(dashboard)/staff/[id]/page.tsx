@@ -510,7 +510,7 @@ export default function StaffDetailPage({ params }: { params: Promise<{ id: stri
                 <div className="text-center py-8 text-muted-foreground">
                   <Clock className="h-12 w-12 mx-auto mb-4 opacity-50" />
                   <p>{t('noSchedule')}</p>
-                  <Link href={`/staff/${staff.id}/edit`}>
+                  <Link href={`/schedule/settings?staffId=${staff.id}`}>
                     <Button variant="outline" className="mt-4">
                       {t('configureSchedule')}
                     </Button>
@@ -519,22 +519,26 @@ export default function StaffDetailPage({ params }: { params: Promise<{ id: stri
               ) : (
                 <div className="grid gap-2">
                   {dayNames.map((day, index) => {
-                    const shift = staff.shifts.find((s) => s.dayOfWeek === index)
+                    const shifts = staff.shifts
+                      .filter((s) => s.dayOfWeek === index && s.isActive)
+                      .sort((a, b) => a.startTime.localeCompare(b.startTime))
                     return (
                       <div
                         key={day}
                         className={`flex items-center justify-between p-3 rounded-lg ${
-                          shift && shift.isActive ? 'bg-green-50' : 'bg-muted/50'
+                          shifts.length > 0 ? 'bg-green-50' : 'bg-muted/50'
                         }`}
                       >
                         <span className="font-medium">{t(`days.${index}`)}</span>
                         <span
-                          className={
-                            shift && shift.isActive ? 'text-green-700' : 'text-muted-foreground'
-                          }
+                          className={shifts.length > 0 ? 'text-green-700' : 'text-muted-foreground'}
                         >
-                          {shift && shift.isActive
-                            ? t('scheduleRange', { start: shift.startTime, end: shift.endTime })
+                          {shifts.length > 0
+                            ? shifts
+                                .map((s) =>
+                                  t('scheduleRange', { start: s.startTime, end: s.endTime })
+                                )
+                                .join(', ')
                             : t('off')}
                         </span>
                       </div>
