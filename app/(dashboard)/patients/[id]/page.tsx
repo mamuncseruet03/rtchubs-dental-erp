@@ -218,6 +218,7 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
   // Document view state
   const [viewDocument, setViewDocument] = useState<Document | null>(null)
   const [viewerIndex, setViewerIndex] = useState(0)
+  const [pdfPreview, setPdfPreview] = useState<Document | null>(null)
 
   // Annotation state
   const [annotateDocument, setAnnotateDocument] = useState<Document | null>(null)
@@ -422,6 +423,24 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
     title: d.originalName,
     subtitle: docTypeLabel(d.documentType),
   }))
+
+  // Images open in the image viewer, PDFs in a dialog. Browsers cannot render Word files.
+  const canPreview = (doc: Document) =>
+    doc.fileType.startsWith('image/') || doc.fileType === 'application/pdf'
+
+  const handlePreviewDocument = (doc: Document) => {
+    if (doc.fileType === 'application/pdf') {
+      setPdfPreview(doc)
+      return
+    }
+    setViewerIndex(
+      Math.max(
+        imageDocuments.findIndex((d) => d.id === doc.id),
+        0
+      )
+    )
+    setViewDocument(doc)
+  }
 
   // Handle compare selection
   const handleToggleCompare = (doc: Document) => {
@@ -1048,11 +1067,7 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
                               {isImage ? (
                                 <div
                                   className="flex h-10 w-10 items-center justify-center rounded bg-muted overflow-hidden cursor-pointer"
-                                  onClick={() => {
-                                    const idx = imageDocuments.findIndex((d) => d.id === doc.id)
-                                    setViewerIndex(idx >= 0 ? idx : 0)
-                                    setViewDocument(doc)
-                                  }}
+                                  onClick={() => handlePreviewDocument(doc)}
                                 >
                                   <img
                                     src={uploadUrl(doc.filePath)}
@@ -1086,7 +1101,18 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
                           </TableCell>
                           <TableCell>{formatFileSize(doc.fileSize)}</TableCell>
                           <TableCell>{fmt.formatDate(doc.createdAt)}</TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="text-right whitespace-nowrap">
+                            {canPreview(doc) && (
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                title={t('preview')}
+                                aria-label={t('preview')}
+                                onClick={() => handlePreviewDocument(doc)}
+                              >
+                                <Eye className="h-4 w-4" />
+                              </Button>
+                            )}
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
                                 <Button variant="ghost" size="icon">
@@ -1096,16 +1122,6 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
                               <DropdownMenuContent align="end">
                                 {isImage && (
                                   <>
-                                    <DropdownMenuItem
-                                      onClick={() => {
-                                        const idx = imageDocuments.findIndex((d) => d.id === doc.id)
-                                        setViewerIndex(idx >= 0 ? idx : 0)
-                                        setViewDocument(doc)
-                                      }}
-                                    >
-                                      <Eye className="h-4 w-4 mr-2" />
-                                      {t('view')}
-                                    </DropdownMenuItem>
                                     <DropdownMenuItem onClick={() => setAnnotateDocument(doc)}>
                                       <Pen className="h-4 w-4 mr-2" />
                                       {t('annotate')}
@@ -1167,6 +1183,31 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
               }
             />
           )}
+
+          {/* PDF Preview */}
+          <Dialog open={!!pdfPreview} onOpenChange={(open) => !open && setPdfPreview(null)}>
+            {pdfPreview && (
+              <DialogContent className="flex h-[90vh] max-w-5xl flex-col">
+                <DialogHeader>
+                  <DialogTitle className="truncate pr-8">{pdfPreview.originalName}</DialogTitle>
+                  <DialogDescription>
+                    {pdfPreview.description || docTypeLabel(pdfPreview.documentType)}
+                  </DialogDescription>
+                </DialogHeader>
+                <iframe
+                  src={uploadUrl(pdfPreview.filePath)}
+                  title={pdfPreview.originalName}
+                  className="min-h-0 w-full flex-1 rounded border"
+                />
+                <DialogFooter>
+                  <Button variant="outline" onClick={() => handleDownloadDocument(pdfPreview)}>
+                    <Download className="h-4 w-4 mr-2" />
+                    {t('download')}
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            )}
+          </Dialog>
 
           {/* Image Annotator */}
           {annotateDocument && (

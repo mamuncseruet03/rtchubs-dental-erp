@@ -1,6 +1,6 @@
 /**
  * OpenRouter provider (default). OpenAI-compatible chat completions over HTTP;
- * model strings are OpenRouter identifiers (e.g. `google/gemini-2.5-pro`).
+ * model strings are OpenRouter identifiers (e.g. `google/gemini-3.8-flash`).
  */
 
 import type { AIProvider, ChatMessage, CompletionResponse } from '../provider'
@@ -19,6 +19,21 @@ function getHeaders(): Record<string, string> {
   }
 }
 
+/**
+ * `OPENROUTER_FREE_MODEL` swaps the Gemini tiers for free models (comma
+ * separated, up to 3; OpenRouter tries them in order when one is rate-limited).
+ * The clinical tier (`anthropic/…`) is never swapped.
+ */
+function modelParams(requested = 'google/gemini-3.8-flash') {
+  const free = (process.env.OPENROUTER_FREE_MODEL || '')
+    .split(',')
+    .map((m) => m.trim())
+    .filter(Boolean)
+    .slice(0, 3)
+  if (!free.length || requested.startsWith('anthropic/')) return { model: requested }
+  return free.length > 1 ? { models: free } : { model: free[0] }
+}
+
 async function complete(
   messages: ChatMessage[],
   config: Partial<ModelConfig> = {}
@@ -27,7 +42,7 @@ async function complete(
     method: 'POST',
     headers: getHeaders(),
     body: JSON.stringify({
-      model: config.model || 'google/gemini-2.5-pro',
+      ...modelParams(config.model),
       messages,
       max_tokens: config.maxTokens || 4096,
       temperature: config.temperature ?? 0.7,
@@ -58,7 +73,7 @@ async function streamResponse(
     method: 'POST',
     headers: getHeaders(),
     body: JSON.stringify({
-      model: config.model || 'google/gemini-2.5-pro',
+      ...modelParams(config.model),
       messages,
       max_tokens: config.maxTokens || 4096,
       temperature: config.temperature ?? 0.7,

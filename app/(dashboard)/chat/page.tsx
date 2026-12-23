@@ -133,6 +133,7 @@ const SUGGESTION_KEYS = [
 export default function ChatPage() {
   const t = useTranslations('chat')
   const locale = useLocale()
+  const tVoiceError = useTranslations('voiceErrors')
   const [input, setInput] = useState('')
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
@@ -567,6 +568,11 @@ export default function ChatPage() {
 
       {/* Input area */}
       <div className="border-t bg-background px-4 py-4 shrink-0">
+        {voice.voiceError && (
+          <p role="alert" className="max-w-3xl mx-auto mb-2 text-sm text-destructive">
+            {tVoiceError(voice.voiceError)}
+          </p>
+        )}
         <div className="max-w-3xl mx-auto flex gap-3 items-end">
           <textarea
             ref={inputRef}

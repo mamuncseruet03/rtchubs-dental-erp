@@ -94,6 +94,7 @@ function BlinkingCursor() {
 export function ChatWidget() {
   const t = useTranslations('ai.widget')
   const locale = useLocale()
+  const tVoiceError = useTranslations('voiceErrors')
   const [open, setOpen] = useState(false)
   const [input, setInput] = useState('')
   const messagesEndRef = useRef<HTMLDivElement>(null)
@@ -366,6 +367,11 @@ export function ChatWidget() {
           </div>
 
           {/* Input */}
+          {voice.voiceError && (
+            <p role="alert" className="px-3 pt-2 text-xs text-destructive">
+              {tVoiceError(voice.voiceError)}
+            </p>
+          )}
           <div className="border-t p-3 flex gap-2 items-end">
             <textarea
               ref={inputRef}
