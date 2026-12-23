@@ -7767,6 +7767,17 @@
     "more": "Weitere Aktionen",
     "print": "Drucken oder als PDF speichern",
     "edit": "Bearbeiten",
+    "removeLine": "{name} entfernen",
+    "add": {
+      "title": "Behandlung hinzufügen",
+      "pick": "Aus der Preisliste wählen",
+      "setDetails": "Zähne, Preis und Rabatt festlegen",
+      "search": "Nach Name oder Code suchen",
+      "none": "Nichts in der Preisliste passt dazu",
+      "own": "„{name}“ ohne Preisliste hinzufügen",
+      "other": "Andere wählen",
+      "failed": "Die Preisliste konnte nicht geladen werden"
+    },
     "summary": "Zusammenfassung",
     "billingName": "Rechnung an",
     "taxId": "Steuernummer",
@@ -7858,8 +7869,6 @@
       "discountKind": "Art des Rabatts",
       "taxable": "Steuerpflichtig",
       "noLines": "Fügen Sie die erste Behandlung hinzu",
-      "addProcedure": "Behandlung aus der Preisliste hinzufügen",
-      "addOther": "Weitere Position",
       "internalHint": "Nur für das Team sichtbar",
       "wholeDiscount": "Rabatt auf alles",
       "save": "Angebot speichern"

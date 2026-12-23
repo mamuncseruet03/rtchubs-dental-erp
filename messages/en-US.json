@@ -7767,6 +7767,17 @@
     "more": "More actions",
     "print": "Print or save as PDF",
     "edit": "Edit",
+    "removeLine": "Remove {name}",
+    "add": {
+      "title": "Add treatment",
+      "pick": "Choose from the price list",
+      "setDetails": "Set the teeth, price and discount",
+      "search": "Search by name or code",
+      "none": "Nothing in the price list matches",
+      "own": "Add \"{name}\" without the price list",
+      "other": "Choose another",
+      "failed": "The price list could not be loaded"
+    },
     "summary": "Summary",
     "billingName": "Billed to",
     "taxId": "Tax ID",
@@ -7858,8 +7869,6 @@
       "discountKind": "Kind of discount",
       "taxable": "Tax applies",
       "noLines": "Add the first treatment",
-      "addProcedure": "Add a treatment from the price list",
-      "addOther": "Add another line",
       "internalHint": "Only staff see this",
       "wholeDiscount": "Discount on the whole",
       "save": "Save quotation"

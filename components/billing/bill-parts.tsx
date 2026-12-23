@@ -123,7 +123,16 @@ export function Rows({ rows }: { rows: [label: string, value: ReactNode][] }) {
   )
 }
 
-export function BillLines({ lines, subtotal }: { lines: BillLine[]; subtotal: Amount }) {
+export function BillLines({
+  lines,
+  subtotal,
+  action,
+}: {
+  lines: BillLine[]
+  subtotal: Amount
+  /** What can be done with a line, shown after its amount. */
+  action?: (line: BillLine) => ReactNode
+}) {
   const t = useTranslations('quotations')
   const { money } = useBillFormat()
   return (
@@ -150,7 +159,10 @@ export function BillLines({ lines, subtotal }: { lines: BillLine[]; subtotal: Am
               </p>
               {line.detail && <p className="text-xs text-muted-foreground">{line.detail}</p>}
             </div>
-            <span className="shrink-0 font-semibold">{money(line.amount)}</span>
+            <div className="flex shrink-0 items-center gap-1">
+              <span className="font-semibold">{money(line.amount)}</span>
+              {action?.(line)}
+            </div>
           </li>
         ))}
       </ul>

@@ -11,6 +11,7 @@ import {
   Edit,
   MoreHorizontal,
   PenLine,
+  Plus,
   Printer,
   Receipt,
   Share2,
@@ -33,6 +34,12 @@ import {
   type Letterhead,
 } from '@/components/billing/bill-parts'
 import { CollectDialog } from '@/components/billing/collect-dialog'
+import {
+  AddTreatment,
+  lineOf,
+  type QuotationLine,
+  type StoredLine,
+} from '@/components/billing/quotation-lines'
 import { QuotationStatus } from '@/components/billing/quotation-status'
 import { AnswerForm, type Answer } from '@/components/billing/sign-fields'
 import { Button } from '@/components/ui/button'
@@ -68,6 +75,8 @@ interface Quotation {
   validUntil: string | null
   createdAt: string
   subtotal: string
+  discountType: 'FIXED' | 'PERCENTAGE' | null
+  discountValue: string
   discountAmount: string
   taxComponents: BillTotals['tax'] | null
   totalAmount: string
@@ -82,7 +91,7 @@ interface Quotation {
   treatmentPlan: { id: string; planNumber: string; title: string } | null
   hospital: Letterhead
   patient: BillPatient
-  items: BillLine[]
+  items: (BillLine & StoredLine)[]
   invoices: {
     id: string
     invoiceNo: string
@@ -98,7 +107,7 @@ interface Quotation {
   }[]
 }
 
-type Window = 'accept' | 'reject' | 'signature' | 'share' | 'collect' | null
+type Window = 'accept' | 'reject' | 'signature' | 'share' | 'collect' | 'add' | null
 
 export default function QuotationPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
@@ -202,6 +211,23 @@ export default function QuotationPage({ params }: { params: Promise<{ id: string
       setOpen(null)
       load()
     }
+  }
+  /** Stores the draft again with these lines; the rest stays as it is. */
+  const saveLines = async (items: StoredLine[], added?: QuotationLine) => {
+    const lines = [...items.map(lineOf), ...(added ? [added] : [])]
+    const saved = await send('PUT', {
+      patientId: patient.id,
+      treatmentPlanId: quotation.treatmentPlan?.id ?? null,
+      validFrom: quotation.validFrom.slice(0, 10),
+      validUntil: quotation.validUntil?.slice(0, 10) ?? null,
+      discountType: quotation.discountType ?? 'FIXED',
+      discountValue: Number(quotation.discountValue),
+      patientNotes: quotation.patientNotes,
+      internalNotes: quotation.internalNotes,
+      items: lines.map(({ key: _key, ...line }) => line),
+    })
+    if (saved) await load()
+    return !!saved
   }
   const makeInvoice = async () => {
     const data = await send('POST', undefined, '/invoice')
@@ -368,8 +394,39 @@ export default function QuotationPage({ params }: { params: Promise<{ id: string
               ]}
             />
           </BillCard>
-          <BillCard title={t('treatments')}>
-            <BillLines lines={quotation.items} subtotal={quotation.subtotal} />
+          <BillCard
+            title={t('treatments')}
+            action={
+              status === 'DRAFT' && (
+                <Button size="sm" variant="secondary" onClick={() => setOpen('add')}>
+                  <Plus className="mr-2 h-4 w-4" />
+                  {t('add.title')}
+                </Button>
+              )
+            }
+          >
+            <BillLines
+              lines={quotation.items}
+              subtotal={quotation.subtotal}
+              // A quotation always has at least one line.
+              action={
+                status === 'DRAFT' && quotation.items.length > 1
+                  ? (line) => (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        disabled={busy}
+                        aria-label={t('removeLine', { name: line.description })}
+                        onClick={() =>
+                          saveLines(quotation.items.filter((item) => item.id !== line.id))
+                        }
+                      >
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
+                    )
+                  : undefined
+              }
+            />
           </BillCard>
         </div>
 
@@ -542,6 +599,11 @@ export default function QuotationPage({ params }: { params: Promise<{ id: string
         </DialogContent>
       </Dialog>
 
+      <AddTreatment
+        open={open === 'add'}
+        onOpenChange={(next) => setOpen(next ? 'add' : null)}
+        onAdd={(line) => saveLines(quotation.items, line)}
+      />
       <CollectDialog
         open={open === 'collect'}
         onOpenChange={(next) => setOpen(next ? 'collect' : null)}
