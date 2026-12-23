@@ -11,8 +11,9 @@ before it are not itemized here; see the git history and the
 
 ## [Unreleased]
 
-Adds a Schedule. Includes two database migrations (`20261223120000_schedule`,
-`20261223150000_plan_visits_and_recalls`).
+Adds a Schedule and a new patient record. Includes three database migrations
+(`20261223120000_schedule`, `20261223150000_plan_visits_and_recalls`,
+`20261223180000_patient_record`).
 
 ### Added
 
@@ -30,9 +31,21 @@ Adds a Schedule. Includes two database migrations (`20261223120000_schedule`,
 - **Recalls**: patients to invite back, with suggestions, and reminders by
   email, SMS or WhatsApp. Automatic reminders are off until an admin turns
   them on.
+- **Tooth chart**: permanent and primary teeth from the side and above, more
+  findings, and treatments planned or recorded as done from the chart, for
+  chosen teeth or the whole mouth. Replaces the earlier dental chart.
+- **Patient notes** with templates, files and a tooth; the front desk writes
+  administrative ones only.
+- **Photo gallery** by category, and message preferences for each patient.
+- Archived patients can be restored on their page.
 
 ### Changed
 
+- The patient page has six tabs: Summary, Info, Clinical, Administration,
+  Gallery and Activity.
+- The treatment plan page shows the patient's details and medical history, the
+  plan's teeth and notes. Marking a procedure done records its treatment, and
+  the plan completes with its last one.
 - Booking or moving an appointment so that it overlaps another for the same
   doctor or chair is refused with a 409 (`code: "OVERLAP"`) unless
   `allowOverlap` is sent. Only an identical start time was checked before.

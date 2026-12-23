@@ -1206,17 +1206,6 @@
       "patientId": "Patient ID: {id}",
       "edit": "Edit",
       "bookAppointment": "Book Appointment",
-      "tabs": {
-        "overview": "Overview",
-        "dentalChart": "Dental Chart",
-        "timeline": "Timeline",
-        "documents": "Documents",
-        "appointments": "Appointments",
-        "treatments": "Treatments",
-        "billing": "Billing",
-        "forms": "Forms",
-        "insurance": "Insurance"
-      },
       "contactInfo": "Contact Information",
       "phone": "Phone",
       "email": "Email",
@@ -1246,7 +1235,8 @@
         "payment": "Payments",
         "document": "Documents",
         "prescription": "Prescriptions",
-        "labOrder": "Lab Orders"
+        "labOrder": "Lab Orders",
+        "note": "Notizen"
       },
       "noEvents": "No events found",
       "teeth": "Teeth: {teeth}",
@@ -2041,33 +2031,6 @@
       "listening": "Listening…"
     },
     "chart": {
-      "title": "Interactive Dental Chart",
-      "description": "Click on a tooth to view or update its condition. FDI notation is used.",
-      "upperJaw": "Upper Jaw (Maxilla)",
-      "lowerJaw": "Lower Jaw (Mandible)",
-      "midline": "Midline",
-      "q1": "Q1 (UR)",
-      "q2": "Q2 (UL)",
-      "q3": "Q3 (LL)",
-      "q4": "Q4 (LR)",
-      "summary": {
-        "present": "Present Teeth",
-        "caries": "Caries",
-        "filled": "Filled",
-        "missing": "Missing"
-      },
-      "dialog": {
-        "title": "Tooth {number} - {name}",
-        "description": "View or update the condition of this tooth",
-        "conditionLabel": "Condition",
-        "severityLabel": "Severity",
-        "surfacesLabel": "Surfaces Affected",
-        "notesLabel": "Notes",
-        "notesPlaceholder": "Add any additional notes...",
-        "historyLabel": "History",
-        "cancel": "Cancel",
-        "save": "Save Changes"
-      },
       "condition": {
         "HEALTHY": "Healthy",
         "CARIES": "Caries",
@@ -2080,7 +2043,24 @@
         "MISSING": "Missing",
         "FRACTURED": "Fractured",
         "SENSITIVE": "Sensitive",
-        "MOBILITY": "Mobility"
+        "MOBILITY": "Mobility",
+        "ABSCESS": "Abszess",
+        "PERIODONTAL": "Parodontitis",
+        "INCIPIENT_CARIES": "Initialkaries",
+        "PULPITIS": "Pulpitis",
+        "PIGMENTATION": "Verfärbung",
+        "PERIAPICAL_SMALL": "Periapikal unter 2 mm",
+        "PERIAPICAL_MEDIUM": "Periapikal 2 bis 4 mm",
+        "PERIAPICAL_LARGE": "Periapikal über 4 mm",
+        "ROTATED": "Rotiert",
+        "DISPLACED": "Verschoben",
+        "UNERUPTED": "Nicht durchgebrochen",
+        "VENEER": "Veneer",
+        "INLAY": "Inlay oder Onlay",
+        "POST": "Wurzelstift",
+        "SEALANT": "Versiegelung",
+        "DENTURE": "Prothese",
+        "BRACKET": "Bracket"
       },
       "severity": {
         "MILD": "Mild",
@@ -2103,13 +2083,6 @@
         "canine": "Canine",
         "lateralIncisor": "Lateral Incisor",
         "centralIncisor": "Central Incisor"
-      },
-      "toast": {
-        "error": "Error",
-        "loadError": "Failed to load dental chart",
-        "saveError": "Failed to save entry",
-        "successTitle": "Success",
-        "toothUpdated": "Tooth {number} updated successfully"
       }
     }
   },
@@ -7378,6 +7351,217 @@
       "done": "Sie sind eingecheckt",
       "takeSeat": "Bitte nehmen Sie Platz. Wir rufen Sie auf.",
       "failed": "Etwas ist schiefgelaufen. Bitte fragen Sie am Empfang."
+    }
+  },
+  "record": {
+    "page": {
+      "tab": {
+        "summary": "Übersicht",
+        "info": "Angaben",
+        "clinical": "Klinisch",
+        "administration": "Verwaltung",
+        "gallery": "Galerie",
+        "activity": "Verlauf"
+      },
+      "view": {
+        "diagnosis": "Befund",
+        "plans": "Behandlungspläne",
+        "appointments": "Termine",
+        "history": "Behandlungen",
+        "billing": "Rechnungen",
+        "payments": "Zahlungen",
+        "documents": "Dokumente",
+        "forms": "Formulare",
+        "insurance": "Versicherung"
+      },
+      "active": "Aktiver Patient",
+      "archived": "Archiviert",
+      "age": "{age, plural, one {# Jahr} other {# Jahre}}",
+      "allergy": "Allergien",
+      "call": "Patient anrufen",
+      "email": "E-Mail an Patient",
+      "actions": "Aktionen",
+      "collect": "Zahlung annehmen",
+      "writeNote": "Notiz schreiben",
+      "archive": "Patient archivieren",
+      "restore": "Patient wiederherstellen",
+      "archiveTitle": "Diesen Patienten archivieren?",
+      "archiveDesc": "Der Patient erscheint nicht mehr in Listen und Suchen, und anstehende Termine werden abgesagt. Die Akte bleibt erhalten, und Sie können den Patienten hier wiederherstellen.",
+      "actionFailed": "Die Änderung konnte nicht gespeichert werden"
+    },
+    "summary": {
+      "activePlan": "Aktiver Plan",
+      "noPlan": "Kein laufender Plan",
+      "progress": "{done} von {total} Behandlungen erledigt",
+      "allPlans": "Alle Pläne",
+      "nextVisit": "Nächster Termin",
+      "noNextVisit": "Nichts gebucht",
+      "book": "Termin buchen",
+      "lastVisit": "Letzter Besuch",
+      "noLastVisit": "Noch kein abgeschlossener Besuch",
+      "allVisits": "Alle Termine",
+      "balance": "Offener Betrag",
+      "balanceDetail": "Berechnet {billed}, bezahlt {paid}",
+      "openBilling": "Rechnungen öffnen",
+      "diagnoses": "Befunde",
+      "noDiagnoses": "Nichts erfasst",
+      "moreDiagnoses": "und {count} weitere",
+      "openChart": "Zahnschema",
+      "quickActions": "Schnellzugriff",
+      "visit": "Termin",
+      "newInvoice": "Neue Rechnung",
+      "document": "Dokument",
+      "editHistory": "Bearbeiten",
+      "recalls": "Recalls",
+      "setRecall": "Recall anlegen",
+      "noRecalls": "Keine Recalls für diesen Patienten",
+      "recallStatus": {
+        "OPEN": "Offen",
+        "BOOKED": "Gebucht",
+        "DONE": "Erledigt",
+        "DISMISSED": "Verworfen"
+      },
+      "allRecalls": "Recalls aller Patienten"
+    },
+    "preferences": {
+      "title": "Nachrichten",
+      "channels": "Wie Nachrichten den Patienten erreichen dürfen",
+      "emailEnabled": "E-Mail",
+      "whatsappEnabled": "WhatsApp",
+      "smsEnabled": "SMS",
+      "messages": "Was dieser Patient erhält",
+      "appointmentReminders": "Terminerinnerungen",
+      "paymentReminders": "Zahlungserinnerungen",
+      "promotionalMessages": "Angebote und Neuigkeiten",
+      "birthdayWishes": "Geburtstagsgrüße",
+      "failed": "Die Einstellung konnte nicht gespeichert werden"
+    },
+    "payments": {
+      "title": "Zahlungen",
+      "description": "Von diesem Patienten erhaltene Zahlungen",
+      "empty": "Noch keine Zahlungen",
+      "method": "Zahlungsart"
+    },
+    "gallery": {
+      "title": "Fotos und Röntgenbilder",
+      "description": "Bilder dieses Patienten, neueste zuerst",
+      "add": "Foto hinzufügen",
+      "category": "Fotokategorie",
+      "group": {
+        "all": "Alle",
+        "INTRAORAL": "Intraoral",
+        "EXTRAORAL": "Extraoral",
+        "XRAY": "Röntgen",
+        "BEFORE_AFTER": "Vorher und nachher",
+        "OTHER": "Sonstige"
+      },
+      "empty": "Hier sind noch keine Bilder",
+      "more": "Mehr anzeigen"
+    },
+    "plans": {
+      "title": "Behandlungspläne",
+      "new": "Neuer Plan",
+      "empty": "Noch keine Behandlungspläne",
+      "progress": "{done} von {total} erledigt"
+    },
+    "plan": {
+      "failed": "Die Änderung konnte nicht gespeichert werden",
+      "performedBy": "Behandelt von…",
+      "chooseDoctor": "Wählen Sie zuerst, wer behandelt hat",
+      "markDone": "Erledigt",
+      "viewTreatment": "Behandlung ansehen",
+      "reopen": "Nicht erledigt",
+      "emergency": "Notfallkontakt"
+    },
+    "diagnosed": {
+      "title": "Erfasste Befunde",
+      "empty": "Keine Befunde erfasst",
+      "emptyHint": "Wählen Sie im Schema einen Zahn und den Befund.",
+      "resolve": "Behandelt",
+      "resolved": "Früher behandelt",
+      "planned": "In offenen Plänen geplant",
+      "wholeMouth": "Ganzer Mund",
+      "remove": "Entfernen",
+      "removeTitle": "Diesen Eintrag entfernen?",
+      "removeDesc": "{name} wird aus dem Schema entfernt.",
+      "failed": "Die Änderung konnte nicht gespeichert werden"
+    },
+    "notes": {
+      "title": "Notizen",
+      "typeLabel": "Art der Notiz",
+      "type": {
+        "all": "Alle",
+        "ADMINISTRATIVE": "Verwaltung",
+        "DIAGNOSIS": "Befund",
+        "TREATMENT": "Behandlung",
+        "PLAN": "Plan"
+      },
+      "templates": "Vorlagen",
+      "template": {
+        "caries": {
+          "name": "Karies",
+          "text": "Karies festgestellt. Flächen: . Tiefe: . Schmerzen: . Empfehlung: ."
+        },
+        "periapical": {
+          "name": "Periapikale Läsion",
+          "text": "Periapikale Läsion im Röntgenbild. Größe: . Vitalitätstest: . Perkussion: . Empfehlung: ."
+        },
+        "afterCare": {
+          "name": "Nachsorge",
+          "text": "Nachsorge erklärt. Medikamente: . Nächste Kontrolle: ."
+        }
+      },
+      "placeholder": "Notiz schreiben",
+      "attach": "Foto oder Dokument anhängen",
+      "removeFile": "Datei entfernen",
+      "toTooth": "Zu Zahn {number}",
+      "tooth": "Zahn {number}",
+      "cancel": "Abbrechen",
+      "save": "Speichern",
+      "edit": "Notiz bearbeiten",
+      "delete": "Notiz löschen",
+      "deleteTitle": "Diese Notiz löschen?",
+      "deleteDesc": "Sie erscheint nicht mehr in der Patientenakte.",
+      "unknownAuthor": "Früheres Teammitglied",
+      "empty": "Noch keine Notizen",
+      "failed": "Die Notiz konnte nicht vollständig gespeichert werden",
+      "loadFailed": "Die Notizen konnten nicht geladen werden"
+    },
+    "chart": {
+      "title": "Zahnschema",
+      "dentition": "Gebiss",
+      "permanent": "Bleibend",
+      "primary": "Milchzähne",
+      "upper": "Oberkiefer",
+      "lower": "Unterkiefer",
+      "wholeMouth": "Ganzer Mund",
+      "tooth": "Zahn {number}",
+      "nothingOnTooth": "Für diesen Zahn ist nichts erfasst.",
+      "performed": "Erledigt",
+      "planned": "Geplant",
+      "modeLabel": "Was erfasst wird",
+      "mode": {
+        "diagnosis": "Befund",
+        "plan": "Behandlung planen",
+        "performed": "Als erledigt erfassen"
+      },
+      "performedBy": "Behandelt von…",
+      "addTo": "Zum Plan hinzufügen",
+      "newPlan": "Ein neuer Plan",
+      "pediatric": "Kinder",
+      "selectTeeth": "Wählen Sie Zähne und dann, was erfasst werden soll.",
+      "selected": "Ausgewählt: {teeth}",
+      "clear": "Auswahl aufheben",
+      "surfaces": "Flächen",
+      "severity": "Schweregrad",
+      "note": "Bemerkung (optional)",
+      "apply": "{count, plural, one {Auf # Zahn anwenden} other {Auf # Zähne anwenden}}",
+      "applyNone": "Anwenden",
+      "applyWhole": "Für den ganzen Mund",
+      "legend": "Legende",
+      "saved": "Schema aktualisiert",
+      "performedSaved": "Behandlung als erledigt erfasst",
+      "failed": "Die Änderung konnte nicht gespeichert werden"
     }
   }
 }

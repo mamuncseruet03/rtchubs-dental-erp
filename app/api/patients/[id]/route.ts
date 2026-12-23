@@ -23,7 +23,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       include: {
         medicalHistory: true,
         appointments: {
-          take: 10,
+          take: 100,
           orderBy: { scheduledDate: 'desc' },
           include: {
             doctor: {
@@ -35,7 +35,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
           },
         },
         treatments: {
-          take: 10,
+          take: 100,
           orderBy: { createdAt: 'desc' },
           include: {
             procedure: {
@@ -53,7 +53,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
           },
         },
         invoices: {
-          take: 10,
+          take: 100,
           orderBy: { createdAt: 'desc' },
           include: {
             payments: true,
@@ -62,7 +62,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
         documents: {
           where: { isArchived: false },
           orderBy: { createdAt: 'desc' },
-          take: 20,
+          take: 300,
         },
         dentalChart: true,
         _count: {
@@ -138,12 +138,15 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       occupation,
       emergencyContactName,
       emergencyContactPhone,
+      isActive,
       emergencyContactRelation,
     } = body
 
     const patient = await prisma.patient.update({
       where: { id },
       data: {
+        // Archiving goes through DELETE, which also cancels the visits ahead.
+        ...(isActive === true ? { isActive } : {}),
         firstName,
         lastName,
         email,

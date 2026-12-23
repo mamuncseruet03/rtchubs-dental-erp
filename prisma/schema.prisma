@@ -106,6 +106,7 @@ model Hospital {
   staffShifts            StaffShift[]
   clinicShifts           ClinicShift[]
   scheduleExceptions     ScheduleException[]
+  patientNotes           PatientNote[]
   recalls                Recall[]
   chairs                 Chair[]
   leaves                 Leave[]
@@ -235,6 +236,7 @@ model User {
 
   hospital                  Hospital              @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
   staff                     Staff?
+  patientNotes              PatientNote[]
   auditLogs                 AuditLog[]
   notifications             Notification[]
   sessions                  Session[]
@@ -551,6 +553,7 @@ model Patient {
 
   hospital           Hospital            @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
   medicalHistory     MedicalHistory?
+  patientNotes       PatientNote[]
   recalls            Recall[]
   appointments       Appointment[]
   treatments         Treatment[]
@@ -906,6 +909,21 @@ enum ToothCondition {
   MOBILITY
   ABSCESS
   PERIODONTAL
+  INCIPIENT_CARIES
+  PULPITIS
+  PIGMENTATION
+  PERIAPICAL_SMALL
+  PERIAPICAL_MEDIUM
+  PERIAPICAL_LARGE
+  ROTATED
+  DISPLACED
+  UNERUPTED
+  VENEER
+  INLAY
+  POST
+  SEALANT
+  DENTURE
+  BRACKET
 }
 
 enum Severity {
@@ -915,6 +933,43 @@ enum Severity {
 }
 
 // ==================== TREATMENT & CLINICAL ====================
+
+model PatientNote {
+  id         String  @id @default(cuid())
+  hospitalId String
+  patientId  String
+  authorId   String?
+
+  type PatientNoteType @default(ADMINISTRATIVE)
+  body String          @db.Text
+
+  // What it is about, if not the patient as a whole.
+  toothNumber     Int?
+  treatmentPlanId String?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  // Notes are part of the record: deleting one only hides it.
+  deletedAt DateTime?
+
+  hospital      Hospital       @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  patient       Patient        @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  author        User?          @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  treatmentPlan TreatmentPlan? @relation(fields: [treatmentPlanId], references: [id], onDelete: SetNull)
+  documents     Document[]
+
+  @@index([hospitalId])
+  @@index([patientId, createdAt])
+  @@index([authorId])
+  @@index([treatmentPlanId])
+}
+
+enum PatientNoteType {
+  ADMINISTRATIVE
+  DIAGNOSIS
+  TREATMENT
+  PLAN
+}
 
 model Procedure {
   id              String            @id @default(cuid())
@@ -982,9 +1037,10 @@ model TreatmentPlan {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  hospital Hospital            @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
-  patient  Patient             @relation(fields: [patientId], references: [id])
-  items    TreatmentPlanItem[]
+  hospital     Hospital            @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  patient      Patient             @relation(fields: [patientId], references: [id])
+  items        TreatmentPlanItem[]
+  patientNotes PatientNote[]
 
   @@unique([hospitalId, planNumber])
   @@index([hospitalId])
@@ -1004,6 +1060,8 @@ model TreatmentPlanItem {
 
   // The visit it is booked in, if any.
   appointmentId String?
+  // The treatment recorded when it was done, if one was.
+  treatmentId   String? @unique
 
   notes String?
 
@@ -1013,6 +1071,8 @@ model TreatmentPlanItem {
   treatmentPlan TreatmentPlan @relation(fields: [treatmentPlanId], references: [id], onDelete: Cascade)
   procedure     Procedure     @relation(fields: [procedureId], references: [id])
   appointment   Appointment?  @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+
+  treatment Treatment? @relation(fields: [treatmentId], references: [id], onDelete: SetNull)
 
   @@index([treatmentPlanId])
   @@index([appointmentId])
@@ -1067,13 +1127,14 @@ model Treatment {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  hospital     Hospital      @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
-  patient      Patient       @relation(fields: [patientId], references: [id])
-  appointment  Appointment?  @relation(fields: [appointmentId], references: [id])
-  procedure    Procedure     @relation(fields: [procedureId], references: [id])
-  doctor       Staff         @relation(fields: [doctorId], references: [id])
+  hospital     Hospital           @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  patient      Patient            @relation(fields: [patientId], references: [id])
+  appointment  Appointment?       @relation(fields: [appointmentId], references: [id])
+  procedure    Procedure          @relation(fields: [procedureId], references: [id])
+  doctor       Staff              @relation(fields: [doctorId], references: [id])
   invoiceItems InvoiceItem[]
   documents    Document[]
+  planItem     TreatmentPlanItem?
 
   @@unique([hospitalId, treatmentNo])
   @@index([hospitalId])
@@ -2038,6 +2099,7 @@ model Document {
   hospitalId  String
   patientId   String
   treatmentId String?
+  noteId      String?
 
   fileName     String
   originalName String
@@ -2045,8 +2107,10 @@ model Document {
   fileSize     Int
   filePath     String
 
-  documentType DocumentType
-  description  String?
+  documentType  DocumentType
+  // For photos: where the gallery files them.
+  photoCategory PhotoCategory?
+  description   String?
 
   isArchived Boolean @default(false)
   uploadedBy String?
@@ -2059,11 +2123,13 @@ model Document {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  hospital  Hospital   @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
-  patient   Patient    @relation(fields: [patientId], references: [id])
-  treatment Treatment? @relation(fields: [treatmentId], references: [id])
+  hospital  Hospital     @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  patient   Patient      @relation(fields: [patientId], references: [id])
+  treatment Treatment?   @relation(fields: [treatmentId], references: [id])
+  note      PatientNote? @relation(fields: [noteId], references: [id], onDelete: SetNull)
 
   @@index([hospitalId])
+  @@index([noteId])
   @@index([patientId])
   @@index([documentType])
 }
@@ -2091,6 +2157,12 @@ model StaffDocument {
 
   @@index([hospitalId])
   @@index([staffId])
+}
+
+enum PhotoCategory {
+  INTRAORAL
+  EXTRAORAL
+  BEFORE_AFTER
 }
 
 enum DocumentType {

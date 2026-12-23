@@ -365,6 +365,7 @@ const mockPrismaClient = {
     findMany: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
+    updateMany: vi.fn(),
     delete: vi.fn(),
     count: vi.fn(),
   },
@@ -827,6 +828,12 @@ const mockPrismaClient = {
   },
 
   // TreatmentPlanItem
+  patientNote: {
+    findFirst: vi.fn(),
+    findMany: vi.fn(),
+    create: vi.fn(),
+    updateMany: vi.fn(),
+  },
   recall: {
     findFirst: vi.fn(),
     findMany: vi.fn(),

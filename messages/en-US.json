@@ -1206,17 +1206,6 @@
       "patientId": "Patient ID: {id}",
       "edit": "Edit",
       "bookAppointment": "Book Appointment",
-      "tabs": {
-        "overview": "Overview",
-        "dentalChart": "Dental Chart",
-        "timeline": "Timeline",
-        "documents": "Documents",
-        "appointments": "Appointments",
-        "treatments": "Treatments",
-        "billing": "Billing",
-        "forms": "Forms",
-        "insurance": "Insurance"
-      },
       "contactInfo": "Contact Information",
       "phone": "Phone",
       "email": "Email",
@@ -1246,7 +1235,8 @@
         "payment": "Payments",
         "document": "Documents",
         "prescription": "Prescriptions",
-        "labOrder": "Lab Orders"
+        "labOrder": "Lab Orders",
+        "note": "Notes"
       },
       "noEvents": "No events found",
       "teeth": "Teeth: {teeth}",
@@ -2041,33 +2031,6 @@
       "listening": "Listening…"
     },
     "chart": {
-      "title": "Interactive Dental Chart",
-      "description": "Click on a tooth to view or update its condition. FDI notation is used.",
-      "upperJaw": "Upper Jaw (Maxilla)",
-      "lowerJaw": "Lower Jaw (Mandible)",
-      "midline": "Midline",
-      "q1": "Q1 (UR)",
-      "q2": "Q2 (UL)",
-      "q3": "Q3 (LL)",
-      "q4": "Q4 (LR)",
-      "summary": {
-        "present": "Present Teeth",
-        "caries": "Caries",
-        "filled": "Filled",
-        "missing": "Missing"
-      },
-      "dialog": {
-        "title": "Tooth {number} - {name}",
-        "description": "View or update the condition of this tooth",
-        "conditionLabel": "Condition",
-        "severityLabel": "Severity",
-        "surfacesLabel": "Surfaces Affected",
-        "notesLabel": "Notes",
-        "notesPlaceholder": "Add any additional notes...",
-        "historyLabel": "History",
-        "cancel": "Cancel",
-        "save": "Save Changes"
-      },
       "condition": {
         "HEALTHY": "Healthy",
         "CARIES": "Caries",
@@ -2080,7 +2043,24 @@
         "MISSING": "Missing",
         "FRACTURED": "Fractured",
         "SENSITIVE": "Sensitive",
-        "MOBILITY": "Mobility"
+        "MOBILITY": "Mobility",
+        "ABSCESS": "Abscess",
+        "PERIODONTAL": "Gum disease",
+        "INCIPIENT_CARIES": "Early caries",
+        "PULPITIS": "Pulpitis",
+        "PIGMENTATION": "Pigmentation",
+        "PERIAPICAL_SMALL": "Periapical under 2 mm",
+        "PERIAPICAL_MEDIUM": "Periapical 2 to 4 mm",
+        "PERIAPICAL_LARGE": "Periapical over 4 mm",
+        "ROTATED": "Rotated",
+        "DISPLACED": "Displaced",
+        "UNERUPTED": "Unerupted",
+        "VENEER": "Veneer",
+        "INLAY": "Inlay or onlay",
+        "POST": "Post",
+        "SEALANT": "Sealant",
+        "DENTURE": "Denture",
+        "BRACKET": "Bracket"
       },
       "severity": {
         "MILD": "Mild",
@@ -2103,13 +2083,6 @@
         "canine": "Canine",
         "lateralIncisor": "Lateral Incisor",
         "centralIncisor": "Central Incisor"
-      },
-      "toast": {
-        "error": "Error",
-        "loadError": "Failed to load dental chart",
-        "saveError": "Failed to save entry",
-        "successTitle": "Success",
-        "toothUpdated": "Tooth {number} updated successfully"
       }
     }
   },
@@ -7378,6 +7351,217 @@
       "done": "You are checked in",
       "takeSeat": "Please take a seat. We will call you.",
       "failed": "Something went wrong. Please ask at the front desk."
+    }
+  },
+  "record": {
+    "page": {
+      "tab": {
+        "summary": "Summary",
+        "info": "Info",
+        "clinical": "Clinical",
+        "administration": "Administration",
+        "gallery": "Gallery",
+        "activity": "Activity"
+      },
+      "view": {
+        "diagnosis": "Diagnosis",
+        "plans": "Treatment plans",
+        "appointments": "Appointments",
+        "history": "History",
+        "billing": "Billing",
+        "payments": "Payments",
+        "documents": "Documents",
+        "forms": "Forms",
+        "insurance": "Insurance"
+      },
+      "active": "Active patient",
+      "archived": "Archived",
+      "age": "{age, plural, one {# year} other {# years}}",
+      "allergy": "Allergies",
+      "call": "Call the patient",
+      "email": "Email the patient",
+      "actions": "Actions",
+      "collect": "Collect payment",
+      "writeNote": "Write a note",
+      "archive": "Archive patient",
+      "restore": "Restore patient",
+      "archiveTitle": "Archive this patient?",
+      "archiveDesc": "The patient no longer shows in lists and searches, and their upcoming appointments are cancelled. The record is kept, and you can restore the patient here.",
+      "actionFailed": "The change could not be saved"
+    },
+    "summary": {
+      "activePlan": "Active plan",
+      "noPlan": "No plan under way",
+      "progress": "{done} of {total} treatments done",
+      "allPlans": "All plans",
+      "nextVisit": "Next appointment",
+      "noNextVisit": "Nothing booked",
+      "book": "Book an appointment",
+      "lastVisit": "Last visit",
+      "noLastVisit": "No completed visit yet",
+      "allVisits": "All appointments",
+      "balance": "Balance due",
+      "balanceDetail": "Billed {billed}, paid {paid}",
+      "openBilling": "Open billing",
+      "diagnoses": "Diagnoses",
+      "noDiagnoses": "Nothing recorded",
+      "moreDiagnoses": "and {count} more",
+      "openChart": "Tooth chart",
+      "quickActions": "Quick actions",
+      "visit": "Appointment",
+      "newInvoice": "New invoice",
+      "document": "Document",
+      "editHistory": "Edit",
+      "recalls": "Recalls",
+      "setRecall": "Set recall",
+      "noRecalls": "No recalls for this patient",
+      "recallStatus": {
+        "OPEN": "Open",
+        "BOOKED": "Booked",
+        "DONE": "Done",
+        "DISMISSED": "Dismissed"
+      },
+      "allRecalls": "All patients' recalls"
+    },
+    "preferences": {
+      "title": "Message preferences",
+      "channels": "How messages may reach this patient",
+      "emailEnabled": "Email",
+      "whatsappEnabled": "WhatsApp",
+      "smsEnabled": "SMS",
+      "messages": "What this patient receives",
+      "appointmentReminders": "Appointment reminders",
+      "paymentReminders": "Payment reminders",
+      "promotionalMessages": "Offers and news",
+      "birthdayWishes": "Birthday wishes",
+      "failed": "The preference could not be saved"
+    },
+    "payments": {
+      "title": "Payments",
+      "description": "Money received from this patient",
+      "empty": "No payments yet",
+      "method": "Method"
+    },
+    "gallery": {
+      "title": "Photos and X-rays",
+      "description": "This patient's pictures, newest first",
+      "add": "Add photo",
+      "category": "Photo category",
+      "group": {
+        "all": "All",
+        "INTRAORAL": "Inside the mouth",
+        "EXTRAORAL": "Face and smile",
+        "XRAY": "X-rays",
+        "BEFORE_AFTER": "Before and after",
+        "OTHER": "Other"
+      },
+      "empty": "No pictures here yet",
+      "more": "Show more"
+    },
+    "plans": {
+      "title": "Treatment plans",
+      "new": "New plan",
+      "empty": "No treatment plans yet",
+      "progress": "{done} of {total} done"
+    },
+    "plan": {
+      "failed": "The change could not be saved",
+      "performedBy": "Performed by…",
+      "chooseDoctor": "Choose who performed it first",
+      "markDone": "Mark done",
+      "viewTreatment": "View treatment",
+      "reopen": "Not done",
+      "emergency": "Emergency contact"
+    },
+    "diagnosed": {
+      "title": "Recorded findings",
+      "empty": "No findings recorded",
+      "emptyHint": "Pick a tooth in the chart and choose what you found.",
+      "resolve": "Treated",
+      "resolved": "Treated earlier",
+      "planned": "Planned in open plans",
+      "wholeMouth": "Whole mouth",
+      "remove": "Remove",
+      "removeTitle": "Remove this entry?",
+      "removeDesc": "{name} will be taken off the chart.",
+      "failed": "The change could not be saved"
+    },
+    "notes": {
+      "title": "Notes",
+      "typeLabel": "Kind of note",
+      "type": {
+        "all": "All",
+        "ADMINISTRATIVE": "Administrative",
+        "DIAGNOSIS": "Diagnosis",
+        "TREATMENT": "Treatment",
+        "PLAN": "Plan"
+      },
+      "templates": "Templates",
+      "template": {
+        "caries": {
+          "name": "Caries",
+          "text": "Caries found. Surfaces: . Depth: . Pain: . Advised: ."
+        },
+        "periapical": {
+          "name": "Periapical lesion",
+          "text": "Periapical lesion on X-ray. Size: . Vitality test: . Percussion: . Advised: ."
+        },
+        "afterCare": {
+          "name": "After care",
+          "text": "After-care explained. Medicines: . Next check: ."
+        }
+      },
+      "placeholder": "Write a note",
+      "attach": "Attach a photo or document",
+      "removeFile": "Remove the file",
+      "toTooth": "About tooth {number}",
+      "tooth": "Tooth {number}",
+      "cancel": "Cancel",
+      "save": "Save",
+      "edit": "Edit note",
+      "delete": "Delete note",
+      "deleteTitle": "Delete this note?",
+      "deleteDesc": "It will no longer show in the patient's record.",
+      "unknownAuthor": "Former staff member",
+      "empty": "No notes yet",
+      "failed": "The note could not be saved completely",
+      "loadFailed": "The notes could not be loaded"
+    },
+    "chart": {
+      "title": "Tooth chart",
+      "dentition": "Set of teeth",
+      "permanent": "Permanent",
+      "primary": "Primary",
+      "upper": "Upper jaw",
+      "lower": "Lower jaw",
+      "wholeMouth": "Whole mouth",
+      "tooth": "Tooth {number}",
+      "nothingOnTooth": "Nothing recorded on this tooth.",
+      "performed": "Done",
+      "planned": "Planned",
+      "modeLabel": "What to record",
+      "mode": {
+        "diagnosis": "Diagnosis",
+        "plan": "Plan treatment",
+        "performed": "Record as performed"
+      },
+      "performedBy": "Performed by…",
+      "addTo": "Add to plan",
+      "newPlan": "A new plan",
+      "pediatric": "Pediatric",
+      "selectTeeth": "Select one or more teeth, then choose what to record.",
+      "selected": "Selected: {teeth}",
+      "clear": "Clear the selection",
+      "surfaces": "Surfaces",
+      "severity": "Severity",
+      "note": "Remark (optional)",
+      "apply": "{count, plural, one {Apply to # tooth} other {Apply to # teeth}}",
+      "applyNone": "Apply",
+      "applyWhole": "For the whole mouth",
+      "legend": "Legend",
+      "saved": "Chart updated",
+      "performedSaved": "Treatment recorded as done",
+      "failed": "The change could not be saved"
     }
   }
 }

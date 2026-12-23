@@ -25,6 +25,8 @@ export async function GET(req: NextRequest) {
         where: { hospitalId },
         include: {
           medicalHistory: true,
+          dentalChart: true,
+          patientNotes: true,
         },
       })
     }

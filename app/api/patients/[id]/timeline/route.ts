@@ -6,7 +6,7 @@ import { translateError } from '@/lib/i18n/api-messages'
 
 interface TimelineEvent {
   id: string
-  type: 'appointment' | 'treatment' | 'payment' | 'document' | 'prescription' | 'lab_order'
+  type: 'appointment' | 'treatment' | 'payment' | 'document' | 'prescription' | 'lab_order' | 'note'
   date: Date
   title: string
   description?: string
@@ -16,7 +16,7 @@ interface TimelineEvent {
 
 // GET /api/patients/[id]/timeline - Get patient timeline events
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const { error, hospitalId } = await requireAuthAndRole()
+  const { error, hospitalId, user } = await requireAuthAndRole()
 
   if (error || !hospitalId) {
     return (
@@ -244,15 +244,38 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       })
     }
 
+    // Notes are not for every role (see the notes route).
+    if (
+      (!typeFilter || typeFilter === 'note') &&
+      ['ADMIN', 'DOCTOR', 'RECEPTIONIST'].includes(user?.role ?? '')
+    ) {
+      const notes = await prisma.patientNote.findMany({
+        where: { patientId: id, hospitalId, deletedAt: null },
+        include: { author: { select: { name: true } } },
+        orderBy: { createdAt: 'desc' },
+      })
+      notes.forEach((note) => {
+        events.push({
+          id: note.id,
+          type: 'note',
+          date: note.createdAt,
+          title: note.author?.name ?? 'Note',
+          description: note.body.length > 200 ? `${note.body.slice(0, 200)}…` : note.body,
+          metadata: note.toothNumber ? { toothNumbers: String(note.toothNumber) } : {},
+        })
+      })
+    }
+
     // Add patient registration event
-    events.push({
-      id: `registration-${patient.id}`,
-      type: 'appointment',
-      date: patient.createdAt,
-      title: 'Patient Registered',
-      description: `${patient.firstName} ${patient.lastName} registered as a patient`,
-      metadata: {},
-    })
+    if (!typeFilter)
+      events.push({
+        id: `registration-${patient.id}`,
+        type: 'appointment',
+        date: patient.createdAt,
+        title: 'Patient Registered',
+        description: `${patient.firstName} ${patient.lastName} registered as a patient`,
+        metadata: {},
+      })
 
     // Sort all events by date (newest first)
     events.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())

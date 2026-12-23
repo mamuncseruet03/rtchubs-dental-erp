@@ -1,35 +1,48 @@
 'use client'
 
-import { useState, useEffect, useCallback, use } from 'react'
-import { useTranslations } from 'next-intl'
-import { useRouter } from 'next/navigation'
+import { use, useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
-import { useClinicFormatters } from '@/components/i18n/clinic-locale-provider'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import {
+  Activity,
+  AlertCircle,
+  AlertTriangle,
+  Archive,
+  ArchiveRestore,
+  ArrowLeft,
+  CalendarPlus,
+  ChevronDown,
+  Edit,
+  FolderOpen,
+  Images,
+  LayoutDashboard,
+  Mail,
+  Phone,
+  Receipt,
+  StickyNote,
+  Stethoscope,
+  User,
+} from 'lucide-react'
+import { PatientFormSubmissions } from '@/components/forms/patient-form-submissions'
+import { PatientInsurance } from '@/components/insurance/patient-insurance'
+import { PatientActivity } from '@/components/patients/detail/activity'
+import { PatientDiagnosis, PatientPlans } from '@/components/patients/detail/clinical'
+import { PatientDocuments } from '@/components/patients/detail/documents'
+import {
+  PatientAppointments,
+  PatientInvoices,
+  PatientPayments,
+  PatientTreatments,
+} from '@/components/patients/detail/history'
+import { PatientInfo } from '@/components/patients/detail/info'
+import { PatientSummary } from '@/components/patients/detail/summary'
+import type { Patient } from '@/components/patients/detail/types'
+import type { ClinicalData } from '@/components/patients/clinical-types'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { useConfirmDialog } from '@/components/ui/confirm-dialog'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -37,420 +50,88 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useToast } from '@/hooks/use-toast'
-import { useConfirmDialog } from '@/components/ui/confirm-dialog'
-import {
-  ArrowLeft,
-  Calendar,
-  Phone,
-  Mail,
-  MapPin,
-  Edit,
-  FileText,
-  Upload,
-  Download,
-  Trash2,
-  MoreHorizontal,
-  User,
-  Stethoscope,
-  CreditCard,
-  FolderOpen,
-  Heart,
-  AlertCircle,
-  FileImage,
-  FileScan,
-  FileCheck,
-  Loader2,
-  Eye,
-  History,
-  Pill,
-  TestTube,
-  Smile,
-  Shield,
-  Pen,
-} from 'lucide-react'
-import { DentalChart } from '@/components/dental-chart'
-import { Patient360 } from '@/components/ai/patient-360'
-import { PatientFormSubmissions } from '@/components/forms/patient-form-submissions'
-import { PatientInsurance } from '@/components/insurance/patient-insurance'
-import { ImageViewer } from '@/components/imaging/image-viewer'
-import { ImageAnnotator, type Annotation } from '@/components/imaging/image-annotator'
-import { ImageCompare } from '@/components/imaging/image-compare'
-import { uploadUrl } from '@/lib/storage/keys'
-import { bloodGroupLabel } from '@/lib/patient-format'
+import { useSession } from '@/lib/auth-client'
+import type { SessionUser } from '@/components/schedule/types'
+import { bloodGroupLabel, patientAge } from '@/lib/patient-format'
 
-interface Patient {
-  id: string
-  patientId: string
-  firstName: string
-  lastName: string
-  email: string
-  phone: string
-  alternatePhone?: string
-  dateOfBirth: string
-  gender: string
-  bloodGroup?: string
-  address?: string
-  city?: string
-  state?: string
-  pincode?: string
-  occupation?: string
-  emergencyContactName?: string
-  emergencyContactPhone?: string
-  emergencyContactRelation?: string
-  // The MedicalHistory record, as the API sends it.
-  medicalHistory?: {
-    hasAllergies: boolean
-    drugAllergies: string | null
-    foodAllergies: string | null
-    materialAllergies: string | null
-    hasDiabetes: boolean
-    diabetesType: string | null
-    hasHypertension: boolean
-    hasHeartDisease: boolean
-    heartCondition: string | null
-    hasBleedingDisorder: boolean
-    hasAsthma: boolean
-    hasThyroid: boolean
-    thyroidType: string | null
-    hasHepatitis: boolean
-    hepatitisType: string | null
-    hasHiv: boolean
-    hasEpilepsy: boolean
-    isPregnant: boolean
-    otherConditions: string | null
-    currentMedications: string | null
-  } | null
-  appointments: any[]
-  treatments: any[]
-  invoices: any[]
-  documents: Document[]
-  _count: {
-    appointments: number
-    treatments: number
-    invoices: number
-    documents: number
-  }
-}
-
-interface Document {
-  id: string
-  fileName: string
-  originalName: string
-  fileType: string
-  fileSize: number
-  filePath: string
-  documentType: string
-  description?: string
-  annotations?: Annotation[]
-  annotatedBy?: string
-  annotatedAt?: string
-  createdAt: string
-  treatment?: {
-    procedure: {
-      name: string
-    }
-  }
-}
-
-interface TimelineEvent {
-  id: string
-  type: 'appointment' | 'treatment' | 'payment' | 'document' | 'prescription' | 'lab_order'
-  date: string
-  title: string
-  description?: string
-  status?: string
-  metadata?: Record<string, any>
-}
-
-const DOCUMENT_TYPES = [
-  { value: 'XRAY', label: 'X-Ray', icon: FileScan },
-  { value: 'CT_SCAN', label: 'CT Scan', icon: FileScan },
-  { value: 'PHOTO', label: 'Photo', icon: FileImage },
-  { value: 'CONSENT_FORM', label: 'Consent Form', icon: FileCheck },
-  { value: 'PRESCRIPTION', label: 'Prescription', icon: FileText },
-  { value: 'LAB_REPORT', label: 'Lab Report', icon: FileText },
-  { value: 'INSURANCE', label: 'Insurance', icon: FileText },
-  { value: 'ID_PROOF', label: 'ID Proof', icon: FileText },
-  { value: 'OTHER', label: 'Other', icon: FolderOpen },
-]
-
-function formatFileSize(bytes: number): string {
-  if (bytes < 1024) return bytes + ' B'
-  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB'
-  return (bytes / (1024 * 1024)).toFixed(1) + ' MB'
-}
-
-function getDocumentTypeIcon(type: string) {
-  const docType = DOCUMENT_TYPES.find((d) => d.value === type)
-  return docType?.icon || FileText
+const TABS = [
+  ['summary', LayoutDashboard],
+  ['info', User],
+  ['clinical', Stethoscope],
+  ['administration', FolderOpen],
+  ['gallery', Images],
+  ['activity', Activity],
+] as const
+const VIEWS: Record<string, string[]> = {
+  clinical: ['diagnosis', 'plans', 'appointments', 'history'],
+  administration: ['billing', 'payments', 'documents', 'forms', 'insurance'],
 }
 
 export default function PatientDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const resolvedParams = use(params)
+  const { id } = use(params)
   const router = useRouter()
+  const query = useSearchParams()
   const { toast } = useToast()
+  const { data: session } = useSession()
+  const role = (session?.user as SessionUser | undefined)?.role
   const t = useTranslations('patients.detail')
+  const tRecord = useTranslations('record.page')
   const tGender = useTranslations('patients.gender')
-  const tCommon = useTranslations('common')
-  const fmt = useClinicFormatters()
-  const docTypeLabel = (type: string) => (t.has(`docTypes.${type}`) ? t(`docTypes.${type}`) : type)
   const { confirm, ConfirmDialogComponent } = useConfirmDialog()
   const [patient, setPatient] = useState<Patient | null>(null)
+  const [clinical, setClinical] = useState<ClinicalData | null>(null)
   const [loading, setLoading] = useState(true)
-  const [activeTab, setActiveTab] = useState('overview')
+  const [noteWanted, setNoteWanted] = useState(false)
 
-  // Document upload state
-  const [uploadDialogOpen, setUploadDialogOpen] = useState(false)
-  const [uploading, setUploading] = useState(false)
-  const [uploadFile, setUploadFile] = useState<File | null>(null)
-  const [uploadType, setUploadType] = useState('')
-  const [uploadDescription, setUploadDescription] = useState('')
+  const wantedTab = query.get('tab') ?? ''
+  const tab = TABS.some(([key]) => key === wantedTab) ? wantedTab : 'summary'
+  const wantedView = query.get('view') ?? ''
+  const view = VIEWS[tab]?.includes(wantedView) ? wantedView : VIEWS[tab]?.[0]
+  const open = (nextTab: string, nextView?: string) =>
+    router.replace(`/patients/${id}?tab=${nextTab}${nextView ? `&view=${nextView}` : ''}`, {
+      scroll: false,
+    })
 
-  // Document view state
-  const [viewDocument, setViewDocument] = useState<Document | null>(null)
-  const [viewerIndex, setViewerIndex] = useState(0)
-  const [pdfPreview, setPdfPreview] = useState<Document | null>(null)
-
-  // Annotation state
-  const [annotateDocument, setAnnotateDocument] = useState<Document | null>(null)
-
-  // Compare state
-  const [compareMode, setCompareMode] = useState(false)
-  const [compareSelection, setCompareSelection] = useState<Document[]>([])
-  const [compareOpen, setCompareOpen] = useState(false)
-
-  // Timeline state
-  const [timelineEvents, setTimelineEvents] = useState<TimelineEvent[]>([])
-  const [timelineLoading, setTimelineLoading] = useState(false)
-  const [timelineFilter, setTimelineFilter] = useState<string>('all')
-
-  const fetchPatient = useCallback(async () => {
+  const load = useCallback(async () => {
     try {
-      setLoading(true)
-      const response = await fetch(`/api/patients/${resolvedParams.id}`)
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ error: t('unknownError') }))
-        throw new Error(errorData.error || t('fetchErrorStatus', { status: response.status }))
+      const [res, clinicalRes] = await Promise.all([
+        fetch(`/api/patients/${id}`),
+        fetch(`/api/patients/${id}/clinical`),
+      ])
+      if (!res.ok) {
+        const { error } = await res.json().catch(() => ({}))
+        throw new Error(error || t('fetchErrorStatus', { status: res.status }))
       }
-
-      const data = await response.json()
-      setPatient(data.patient)
-    } catch (error: any) {
-      console.error('Error fetching patient:', error)
+      setPatient((await res.json()).patient)
+      const record = clinicalRes.ok ? await clinicalRes.json() : null
+      if (record?.findings) setClinical(record)
+      else throw new Error(t('loadFailed'))
+    } catch (error) {
       toast({
         variant: 'destructive',
         title: t('error'),
-        description: error.message || t('loadFailed'),
+        description: (error instanceof Error && error.message) || t('loadFailed'),
       })
     } finally {
       setLoading(false)
     }
-  }, [resolvedParams.id, toast, t])
+  }, [id, toast, t])
 
   useEffect(() => {
-    fetchPatient()
-  }, [fetchPatient])
-
-  const fetchTimeline = useCallback(async () => {
-    try {
-      setTimelineLoading(true)
-      const typeParam = timelineFilter !== 'all' ? `?type=${timelineFilter}` : ''
-      const response = await fetch(`/api/patients/${resolvedParams.id}/timeline${typeParam}`)
-      if (!response.ok) throw new Error('Failed to fetch timeline')
-
-      const data = await response.json()
-      setTimelineEvents(data.events)
-    } catch (error) {
-      console.error('Error fetching timeline:', error)
-    } finally {
-      setTimelineLoading(false)
-    }
-  }, [resolvedParams.id, timelineFilter])
-
-  useEffect(() => {
-    if (activeTab === 'timeline') {
-      fetchTimeline()
-    }
-  }, [activeTab, fetchTimeline])
+    load()
+  }, [load])
 
   // The patients list's "Medical history" opens this page at #medical-history,
   // but that card only exists once the patient has loaded.
+  const loaded = !!patient
   useEffect(() => {
-    if (patient && window.location.hash === '#medical-history') {
+    if (loaded && window.location.hash === '#medical-history') {
       document.getElementById('medical-history')?.scrollIntoView({ block: 'start' })
     }
-  }, [patient])
-
-  const handleUploadDocument = async () => {
-    if (!uploadFile || !uploadType) {
-      toast({
-        variant: 'destructive',
-        title: t('error'),
-        description: t('selectFileType'),
-      })
-      return
-    }
-
-    try {
-      setUploading(true)
-
-      const formData = new FormData()
-      formData.append('file', uploadFile)
-      formData.append('documentType', uploadType)
-      if (uploadDescription) {
-        formData.append('description', uploadDescription)
-      }
-
-      const response = await fetch(`/api/patients/${resolvedParams.id}/documents`, {
-        method: 'POST',
-        body: formData,
-      })
-
-      if (!response.ok) {
-        const error = await response.json()
-        throw new Error(error.error || t('uploadFailed'))
-      }
-
-      toast({
-        title: t('success'),
-        description: t('uploadSuccess'),
-      })
-
-      setUploadDialogOpen(false)
-      setUploadFile(null)
-      setUploadType('')
-      setUploadDescription('')
-      fetchPatient()
-    } catch (error: any) {
-      toast({
-        variant: 'destructive',
-        title: t('error'),
-        description: error.message || t('uploadFailed'),
-      })
-    } finally {
-      setUploading(false)
-    }
-  }
-
-  const handleDownloadDocument = async (doc: Document) => {
-    try {
-      const response = await fetch(
-        `/api/patients/${resolvedParams.id}/documents/${doc.id}?download=true`
-      )
-      if (!response.ok) throw new Error(t('downloadFailed'))
-
-      const blob = await response.blob()
-      const url = window.URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = doc.originalName
-      document.body.appendChild(a)
-      a.click()
-      window.URL.revokeObjectURL(url)
-      document.body.removeChild(a)
-    } catch (error) {
-      toast({
-        variant: 'destructive',
-        title: t('error'),
-        description: t('downloadFailed'),
-      })
-    }
-  }
-
-  const handleDeleteDocument = async (docId: string) => {
-    const ok = await confirm({
-      title: t('deleteConfirmTitle'),
-      description: t('deleteConfirmDesc'),
-      confirmLabel: t('delete'),
-    })
-    if (!ok) return
-
-    try {
-      const response = await fetch(`/api/patients/${resolvedParams.id}/documents/${docId}`, {
-        method: 'DELETE',
-      })
-
-      if (!response.ok) throw new Error(t('deleteFailed'))
-
-      toast({
-        title: t('success'),
-        description: t('deleteSuccess'),
-      })
-      fetchPatient()
-    } catch (error) {
-      toast({
-        variant: 'destructive',
-        title: t('error'),
-        description: t('deleteFailed'),
-      })
-    }
-  }
-
-  // Save annotations for a document
-  const handleSaveAnnotations = async (docId: string, annotations: Annotation[]) => {
-    const response = await fetch(
-      `/api/patients/${resolvedParams.id}/documents/${docId}/annotations`,
-      {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ annotations }),
-      }
-    )
-    if (!response.ok) {
-      const err = await response.json().catch(() => ({}))
-      throw new Error(err.error || t('saveAnnotationsFailed'))
-    }
-    toast({ title: t('annotationsSaved') })
-    fetchPatient()
-  }
-
-  // Get image documents only
-  const imageDocuments = patient?.documents.filter((d) => d.fileType.startsWith('image/')) || []
-
-  // Get image list for viewer navigation
-  const viewerImages = imageDocuments.map((d) => ({
-    src: uploadUrl(d.filePath),
-    title: d.originalName,
-    subtitle: docTypeLabel(d.documentType),
-  }))
-
-  // Images open in the image viewer, PDFs in a dialog. Browsers cannot render Word files.
-  const canPreview = (doc: Document) =>
-    doc.fileType.startsWith('image/') || doc.fileType === 'application/pdf'
-
-  const handlePreviewDocument = (doc: Document) => {
-    if (doc.fileType === 'application/pdf') {
-      setPdfPreview(doc)
-      return
-    }
-    setViewerIndex(
-      Math.max(
-        imageDocuments.findIndex((d) => d.id === doc.id),
-        0
-      )
-    )
-    setViewDocument(doc)
-  }
-
-  // Handle compare selection
-  const handleToggleCompare = (doc: Document) => {
-    setCompareSelection((prev) => {
-      const exists = prev.find((d) => d.id === doc.id)
-      if (exists) return prev.filter((d) => d.id !== doc.id)
-      if (prev.length >= 2) return [prev[1], doc]
-      return [...prev, doc]
-    })
-  }
+  }, [loaded])
 
   if (loading) {
     return (
@@ -469,7 +150,7 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
 
   if (!patient) {
     return (
-      <div className="flex flex-col items-center justify-center h-[400px] gap-4">
+      <div className="flex h-[400px] flex-col items-center justify-center gap-4">
         <AlertCircle className="h-12 w-12 text-muted-foreground" />
         <p className="text-muted-foreground">{t('notFound')}</p>
         <Button onClick={() => router.push('/patients')}>{t('backToPatients')}</Button>
@@ -477,971 +158,236 @@ export default function PatientDetailPage({ params }: { params: Promise<{ id: st
     )
   }
 
+  const setActive = async (isActive: boolean) => {
+    if (!isActive) {
+      const ok = await confirm({
+        title: tRecord('archiveTitle'),
+        description: tRecord('archiveDesc'),
+        confirmLabel: tRecord('archive'),
+      })
+      if (!ok) return
+    }
+    const res = await fetch(
+      `/api/patients/${id}`,
+      isActive
+        ? {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ isActive }),
+          }
+        : { method: 'DELETE' }
+    ).catch(() => null)
+    if (!res?.ok) toast({ variant: 'destructive', title: tRecord('actionFailed') })
+    await load()
+  }
+
+  const age = patientAge(patient)
+  const history = patient.medicalHistory
+  const allergies = [
+    history?.drugAllergies,
+    history?.foodAllergies,
+    history?.materialAllergies,
+  ].filter((a) => a?.trim())
+  const views = (
+    <TabsList className="h-auto flex-wrap justify-start">
+      {VIEWS[tab]?.map((v) => (
+        <TabsTrigger key={v} value={v}>
+          {tRecord(`view.${v}`)}
+        </TabsTrigger>
+      ))}
+    </TabsList>
+  )
+
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
         <div className="flex items-start gap-4">
-          <Button variant="ghost" size="icon" onClick={() => router.push('/patients')}>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t('backToPatients')}
+            onClick={() => router.push('/patients')}
+          >
             <ArrowLeft className="h-4 w-4" />
           </Button>
-          <Avatar className="h-16 w-16">
-            <AvatarFallback className="text-lg">
-              {patient.firstName[0]}
-              {patient.lastName[0]}
-            </AvatarFallback>
-          </Avatar>
+          <div className="relative">
+            <Avatar className="h-16 w-16">
+              <AvatarFallback className="text-lg">
+                {patient.firstName[0]}
+                {patient.lastName[0]}
+              </AvatarFallback>
+            </Avatar>
+            <span
+              role="img"
+              aria-label={tRecord(patient.isActive === false ? 'archived' : 'active')}
+              title={tRecord(patient.isActive === false ? 'archived' : 'active')}
+              className={`absolute right-0 bottom-0 h-4 w-4 rounded-full border-2 border-background ${patient.isActive === false ? 'bg-slate-400' : 'bg-green-500'}`}
+            />
+          </div>
           <div>
             <h1 className="text-2xl font-bold">
               {patient.firstName} {patient.lastName}
             </h1>
-            <p className="text-muted-foreground">{t('patientId', { id: patient.patientId })}</p>
-            <div className="flex items-center gap-2 mt-2">
-              <Badge variant="outline">
-                {tGender.has(patient.gender) ? tGender(patient.gender) : patient.gender}
-              </Badge>
+            <p className="text-muted-foreground">
+              {t('patientId', { id: patient.patientId })}
+              {age !== null && ` · ${tRecord('age', { age })}`}
+            </p>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              {patient.isActive === false && <Badge>{tRecord('archived')}</Badge>}
+              {patient.gender && (
+                <Badge variant="outline">
+                  {tGender.has(patient.gender) ? tGender(patient.gender) : patient.gender}
+                </Badge>
+              )}
               {patient.bloodGroup && (
                 <Badge variant="secondary">{bloodGroupLabel(patient.bloodGroup)}</Badge>
+              )}
+              {(history?.hasAllergies || allergies.length > 0) && (
+                <Badge variant="destructive">
+                  <AlertTriangle className="mr-1 h-3 w-3" />
+                  {tRecord('allergy')}
+                  {allergies.length > 0 && ` ${allergies.join(', ')}`}
+                </Badge>
               )}
             </div>
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href={`/patients/${patient.id}/edit`}>
-            <Button variant="outline">
-              <Edit className="h-4 w-4 mr-2" />
+          <Button asChild variant="outline" size="icon">
+            <a href={`tel:${patient.phone}`} aria-label={tRecord('call')} title={patient.phone}>
+              <Phone className="h-4 w-4" />
+            </a>
+          </Button>
+          {patient.email && (
+            <Button asChild variant="outline" size="icon">
+              <a
+                href={`mailto:${patient.email}`}
+                aria-label={tRecord('email')}
+                title={patient.email}
+              >
+                <Mail className="h-4 w-4" />
+              </a>
+            </Button>
+          )}
+          <Button asChild variant="outline">
+            <Link href={`/patients/${patient.id}/edit`}>
+              <Edit className="mr-2 h-4 w-4" />
               {t('edit')}
-            </Button>
-          </Link>
-          <Link href={`/appointments/new?patientId=${patient.id}`}>
-            <Button>
-              <Calendar className="h-4 w-4 mr-2" />
-              {t('bookAppointment')}
-            </Button>
-          </Link>
+            </Link>
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button>
+                {tRecord('actions')}
+                <ChevronDown className="ml-2 h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem asChild>
+                <Link href={`/schedule?book=${patient.id}`}>
+                  <CalendarPlus className="mr-2 h-4 w-4" />
+                  {t('bookAppointment')}
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => open('administration', 'billing')}>
+                <Receipt className="mr-2 h-4 w-4" />
+                {tRecord('collect')}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => {
+                  setNoteWanted(true)
+                  open('clinical', 'diagnosis')
+                }}
+              >
+                <StickyNote className="mr-2 h-4 w-4" />
+                {tRecord('writeNote')}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              {patient.isActive === false ? (
+                <DropdownMenuItem onClick={() => setActive(true)}>
+                  <ArchiveRestore className="mr-2 h-4 w-4" />
+                  {tRecord('restore')}
+                </DropdownMenuItem>
+              ) : (
+                <DropdownMenuItem className="text-destructive" onClick={() => setActive(false)}>
+                  <Archive className="mr-2 h-4 w-4" />
+                  {tRecord('archive')}
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 
-      {/* Tabs */}
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-9">
-          <TabsTrigger value="overview" className="gap-2">
-            <User className="h-4 w-4" />
-            <span className="hidden sm:inline">{t('tabs.overview')}</span>
-          </TabsTrigger>
-          <TabsTrigger value="dental-chart" className="gap-2">
-            <Smile className="h-4 w-4" />
-            <span className="hidden sm:inline">{t('tabs.dentalChart')}</span>
-          </TabsTrigger>
-          <TabsTrigger value="timeline" className="gap-2">
-            <History className="h-4 w-4" />
-            <span className="hidden sm:inline">{t('tabs.timeline')}</span>
-          </TabsTrigger>
-          <TabsTrigger value="documents" className="gap-2">
-            <FolderOpen className="h-4 w-4" />
-            <span className="hidden sm:inline">{t('tabs.documents')}</span>
-            <Badge variant="secondary" className="ml-1">
-              {patient._count.documents}
-            </Badge>
-          </TabsTrigger>
-          <TabsTrigger value="appointments" className="gap-2">
-            <Calendar className="h-4 w-4" />
-            <span className="hidden sm:inline">{t('tabs.appointments')}</span>
-          </TabsTrigger>
-          <TabsTrigger value="treatments" className="gap-2">
-            <Stethoscope className="h-4 w-4" />
-            <span className="hidden sm:inline">{t('tabs.treatments')}</span>
-          </TabsTrigger>
-          <TabsTrigger value="billing" className="gap-2">
-            <CreditCard className="h-4 w-4" />
-            <span className="hidden sm:inline">{t('tabs.billing')}</span>
-          </TabsTrigger>
-          <TabsTrigger value="forms" className="gap-2">
-            <FileCheck className="h-4 w-4" />
-            <span className="hidden sm:inline">{t('tabs.forms')}</span>
-          </TabsTrigger>
-          <TabsTrigger value="insurance" className="gap-2">
-            <Shield className="h-4 w-4" />
-            <span className="hidden sm:inline">{t('tabs.insurance')}</span>
-          </TabsTrigger>
+      <Tabs value={tab} onValueChange={(next) => open(next)}>
+        <TabsList className="grid h-auto w-full grid-cols-3 sm:grid-cols-6">
+          {TABS.map(([key, Icon]) => (
+            <TabsTrigger key={key} value={key} className="gap-2">
+              <Icon className="hidden h-4 w-4 lg:block" />
+              {tRecord(`tab.${key}`)}
+            </TabsTrigger>
+          ))}
         </TabsList>
 
-        {/* Overview Tab */}
-        <TabsContent value="overview" className="space-y-6">
-          <Patient360 patientId={patient.id} />
-          <div className="grid gap-6 md:grid-cols-2">
-            {/* Contact Information */}
-            <Card>
-              <CardHeader>
-                <CardTitle>{t('contactInfo')}</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex items-center gap-3">
-                  <Phone className="h-4 w-4 text-muted-foreground" />
-                  <div>
-                    <p className="text-sm text-muted-foreground">{t('phone')}</p>
-                    <p>{patient.phone}</p>
-                    {patient.alternatePhone && (
-                      <p className="text-sm text-muted-foreground">{patient.alternatePhone}</p>
-                    )}
-                  </div>
-                </div>
-                {patient.email && (
-                  <div className="flex items-center gap-3">
-                    <Mail className="h-4 w-4 text-muted-foreground" />
-                    <div>
-                      <p className="text-sm text-muted-foreground">{t('email')}</p>
-                      <p>{patient.email}</p>
-                    </div>
-                  </div>
-                )}
-                {patient.address && (
-                  <div className="flex items-center gap-3">
-                    <MapPin className="h-4 w-4 text-muted-foreground" />
-                    <div>
-                      <p className="text-sm text-muted-foreground">{t('address')}</p>
-                      <p>{patient.address}</p>
-                      <p className="text-sm text-muted-foreground">
-                        {[patient.city, patient.state, patient.pincode].filter(Boolean).join(', ')}
-                      </p>
-                    </div>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-
-            {/* Personal Details */}
-            <Card>
-              <CardHeader>
-                <CardTitle>{t('personalDetails')}</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <p className="text-sm text-muted-foreground">{t('dateOfBirth')}</p>
-                    <p>
-                      {fmt.formatDate(patient.dateOfBirth, {
-                        day: 'numeric',
-                        month: 'long',
-                        year: 'numeric',
-                      })}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">{t('gender')}</p>
-                    <p>{tGender.has(patient.gender) ? tGender(patient.gender) : patient.gender}</p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">{t('bloodGroup')}</p>
-                    <p>{bloodGroupLabel(patient.bloodGroup) || t('na')}</p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">{t('occupation')}</p>
-                    <p>{patient.occupation || t('na')}</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Emergency Contact */}
-            <Card>
-              <CardHeader>
-                <CardTitle>{t('emergencyContact')}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                {patient.emergencyContactName ? (
-                  <div className="space-y-2">
-                    <div>
-                      <p className="text-sm text-muted-foreground">{t('name')}</p>
-                      <p>{patient.emergencyContactName}</p>
-                    </div>
-                    <div>
-                      <p className="text-sm text-muted-foreground">{t('phone')}</p>
-                      <p>{patient.emergencyContactPhone}</p>
-                    </div>
-                    <div>
-                      <p className="text-sm text-muted-foreground">{t('relation')}</p>
-                      <p>{patient.emergencyContactRelation}</p>
-                    </div>
-                  </div>
-                ) : (
-                  <p className="text-muted-foreground">{t('noEmergencyContact')}</p>
-                )}
-              </CardContent>
-            </Card>
-
-            {/* Medical History Summary (the patients list's "Medical history" links here) */}
-            <Card id="medical-history" className="scroll-mt-4">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Heart className="h-4 w-4" />
-                  {t('medicalHistory')}
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                {(() => {
-                  const history = patient.medicalHistory
-                  const allergies = history
-                    ? (
-                        [
-                          ['drug', history.drugAllergies],
-                          ['food', history.foodAllergies],
-                          ['material', history.materialAllergies],
-                        ] as const
-                      ).filter(([, value]) => value?.trim())
-                    : []
-                  const conditions = history
-                    ? (
-                        [
-                          ['diabetes', history.hasDiabetes, history.diabetesType],
-                          ['hypertension', history.hasHypertension, null],
-                          ['heartDisease', history.hasHeartDisease, history.heartCondition],
-                          ['bleedingDisorder', history.hasBleedingDisorder, null],
-                          ['asthma', history.hasAsthma, null],
-                          ['thyroid', history.hasThyroid, history.thyroidType],
-                          ['hepatitis', history.hasHepatitis, history.hepatitisType],
-                          ['hiv', history.hasHiv, null],
-                          ['epilepsy', history.hasEpilepsy, null],
-                          ['pregnant', history.isPregnant, null],
-                        ] as const
-                      ).filter(([, present]) => present)
-                    : []
-                  const hasAllergies = !!history?.hasAllergies || allergies.length > 0
-                  if (
-                    !history ||
-                    (!hasAllergies &&
-                      conditions.length === 0 &&
-                      !history.otherConditions?.trim() &&
-                      !history.currentMedications?.trim())
-                  ) {
-                    return <p className="text-muted-foreground">{t('noMedicalHistory')}</p>
-                  }
-                  return (
-                    <div className="space-y-3">
-                      {hasAllergies && (
-                        <div>
-                          <p className="text-sm text-muted-foreground">{t('allergies')}</p>
-                          <div className="flex flex-wrap gap-1 mt-1">
-                            {allergies.length > 0 ? (
-                              allergies.map(([kind, value]) => (
-                                <Badge key={kind} variant="destructive">
-                                  {t(`allergyKind.${kind}`)}: {value}
-                                </Badge>
-                              ))
-                            ) : (
-                              <Badge variant="destructive">{t('allergiesNoted')}</Badge>
-                            )}
-                          </div>
-                        </div>
-                      )}
-                      {(conditions.length > 0 || history.otherConditions?.trim()) && (
-                        <div>
-                          <p className="text-sm text-muted-foreground">{t('chronicConditions')}</p>
-                          {conditions.length > 0 && (
-                            <div className="flex flex-wrap gap-1 mt-1">
-                              {conditions.map(([condition, , detail]) => (
-                                <Badge key={condition} variant="secondary">
-                                  {t(`condition.${condition}`)}
-                                  {detail ? ` (${detail})` : ''}
-                                </Badge>
-                              ))}
-                            </div>
-                          )}
-                          {history.otherConditions?.trim() && (
-                            <p className="text-sm mt-1">{history.otherConditions}</p>
-                          )}
-                        </div>
-                      )}
-                      {history.currentMedications?.trim() && (
-                        <div>
-                          <p className="text-sm text-muted-foreground">{t('currentMedications')}</p>
-                          <p className="text-sm">{history.currentMedications}</p>
-                        </div>
-                      )}
-                    </div>
-                  )
-                })()}
-              </CardContent>
-            </Card>
-          </div>
+        <TabsContent value="summary">
+          <PatientSummary patient={patient} data={clinical} role={role} onOpen={open} />
         </TabsContent>
-
-        {/* Dental Chart Tab */}
-        <TabsContent value="dental-chart" className="space-y-6">
-          <DentalChart patientId={patient.id} />
+        <TabsContent value="info">
+          <PatientInfo patient={patient} />
         </TabsContent>
-
-        {/* Timeline Tab */}
-        <TabsContent value="timeline" className="space-y-6">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-              <div>
-                <CardTitle>{t('timelineTitle')}</CardTitle>
-                <CardDescription>{t('timelineDesc')}</CardDescription>
-              </div>
-              <Select value={timelineFilter} onValueChange={setTimelineFilter}>
-                <SelectTrigger className="w-[180px]">
-                  <SelectValue placeholder={t('filterByType')} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{t('filter.all')}</SelectItem>
-                  <SelectItem value="appointment">{t('filter.appointment')}</SelectItem>
-                  <SelectItem value="treatment">{t('filter.treatment')}</SelectItem>
-                  <SelectItem value="payment">{t('filter.payment')}</SelectItem>
-                  <SelectItem value="document">{t('filter.document')}</SelectItem>
-                  <SelectItem value="prescription">{t('filter.prescription')}</SelectItem>
-                  <SelectItem value="lab_order">{t('filter.labOrder')}</SelectItem>
-                </SelectContent>
-              </Select>
-            </CardHeader>
-            <CardContent>
-              {timelineLoading ? (
-                <div className="space-y-4">
-                  {Array.from({ length: 5 }).map((_, i) => (
-                    <div key={i} className="flex gap-4">
-                      <Skeleton className="h-10 w-10 rounded-full" />
-                      <div className="flex-1 space-y-2">
-                        <Skeleton className="h-4 w-48" />
-                        <Skeleton className="h-3 w-32" />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : timelineEvents.length === 0 ? (
-                <div className="flex flex-col items-center justify-center h-[200px]">
-                  <History className="h-12 w-12 text-muted-foreground mb-4" />
-                  <p className="text-muted-foreground">{t('noEvents')}</p>
-                </div>
-              ) : (
-                <div className="relative">
-                  {/* Timeline line */}
-                  <div className="absolute left-5 top-0 bottom-0 w-px bg-border" />
-
-                  <div className="space-y-6">
-                    {timelineEvents.map((event, index) => {
-                      const getEventIcon = () => {
-                        switch (event.type) {
-                          case 'appointment':
-                            return <Calendar className="h-4 w-4" />
-                          case 'treatment':
-                            return <Stethoscope className="h-4 w-4" />
-                          case 'payment':
-                            return <CreditCard className="h-4 w-4" />
-                          case 'document':
-                            return <FileText className="h-4 w-4" />
-                          case 'prescription':
-                            return <Pill className="h-4 w-4" />
-                          case 'lab_order':
-                            return <TestTube className="h-4 w-4" />
-                          default:
-                            return <User className="h-4 w-4" />
-                        }
-                      }
-
-                      const getEventColor = () => {
-                        switch (event.type) {
-                          case 'appointment':
-                            return 'bg-blue-100 text-blue-600 border-blue-200'
-                          case 'treatment':
-                            return 'bg-green-100 text-green-600 border-green-200'
-                          case 'payment':
-                            return 'bg-yellow-100 text-yellow-600 border-yellow-200'
-                          case 'document':
-                            return 'bg-purple-100 text-purple-600 border-purple-200'
-                          case 'prescription':
-                            return 'bg-orange-100 text-orange-600 border-orange-200'
-                          case 'lab_order':
-                            return 'bg-pink-100 text-pink-600 border-pink-200'
-                          default:
-                            return 'bg-muted text-muted-foreground border-border'
-                        }
-                      }
-
-                      return (
-                        <div key={event.id} className="relative flex gap-4 pl-1">
-                          {/* Timeline dot */}
-                          <div
-                            className={`relative z-10 flex h-10 w-10 items-center justify-center rounded-full border-2 ${getEventColor()}`}
-                          >
-                            {getEventIcon()}
-                          </div>
-
-                          {/* Event content */}
-                          <div className="flex-1 pb-6">
-                            <div className="flex items-start justify-between">
-                              <div>
-                                <p className="font-medium">{event.title}</p>
-                                {event.description && (
-                                  <p className="text-sm text-muted-foreground">
-                                    {event.description}
-                                  </p>
-                                )}
-                              </div>
-                              <div className="text-right">
-                                <p className="text-sm text-muted-foreground">
-                                  {fmt.formatDate(event.date, {
-                                    day: 'numeric',
-                                    month: 'long',
-                                    year: 'numeric',
-                                  })}
-                                </p>
-                                <p className="text-xs text-muted-foreground">
-                                  {fmt.formatTime(event.date)}
-                                </p>
-                              </div>
-                            </div>
-
-                            {event.status && (
-                              <Badge
-                                variant={
-                                  event.status === 'COMPLETED' || event.status === 'PAID'
-                                    ? 'default'
-                                    : event.status === 'CANCELLED'
-                                      ? 'destructive'
-                                      : 'secondary'
-                                }
-                                className="mt-2"
-                              >
-                                {event.status}
-                              </Badge>
-                            )}
-
-                            {/* Additional metadata display */}
-                            {event.metadata && Object.keys(event.metadata).length > 0 && (
-                              <div className="mt-2 flex flex-wrap gap-2">
-                                {event.metadata.toothNumbers && (
-                                  <span className="text-xs bg-muted px-2 py-1 rounded">
-                                    {t('teeth', { teeth: event.metadata.toothNumbers })}
-                                  </span>
-                                )}
-                                {!!event.metadata.cost && (
-                                  <span className="text-xs bg-muted px-2 py-1 rounded">
-                                    {fmt.formatCurrency(Number(event.metadata.cost))}
-                                  </span>
-                                )}
-                                {!!event.metadata.amount && (
-                                  <span className="text-xs bg-muted px-2 py-1 rounded">
-                                    {fmt.formatCurrency(Number(event.metadata.amount))}
-                                  </span>
-                                )}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      )
-                    })}
-                  </div>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        {/* Documents Tab */}
-        <TabsContent value="documents" className="space-y-6">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-              <div>
-                <CardTitle>{t('documentsTitle')}</CardTitle>
-                <CardDescription>{t('documentsDesc')}</CardDescription>
-              </div>
-              <div className="flex items-center gap-2">
-                {imageDocuments.length >= 2 && (
-                  <Button
-                    variant={compareMode ? 'default' : 'outline'}
-                    size="sm"
-                    onClick={() => {
-                      setCompareMode((m) => !m)
-                      setCompareSelection([])
-                    }}
-                  >
-                    {compareMode ? t('cancelCompare') : t('compare')}
-                  </Button>
-                )}
-                {compareMode && compareSelection.length === 2 && (
-                  <Button size="sm" onClick={() => setCompareOpen(true)}>
-                    {t('compareSelected')}
-                  </Button>
-                )}
-                <Dialog open={uploadDialogOpen} onOpenChange={setUploadDialogOpen}>
-                  <DialogTrigger asChild>
-                    <Button>
-                      <Upload className="h-4 w-4 mr-2" />
-                      {t('uploadDocument')}
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent>
-                    <DialogHeader>
-                      <DialogTitle>{t('uploadDocument')}</DialogTitle>
-                      <DialogDescription>{t('uploadDialogDesc')}</DialogDescription>
-                    </DialogHeader>
-                    <div className="space-y-4 py-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="file">{t('file')}</Label>
-                        <Input
-                          id="file"
-                          type="file"
-                          accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.doc,.docx"
-                          onChange={(e) => setUploadFile(e.target.files?.[0] || null)}
-                        />
-                        <p className="text-xs text-muted-foreground">{t('supportedFormats')}</p>
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="type">{t('documentType')}</Label>
-                        <Select value={uploadType} onValueChange={setUploadType}>
-                          <SelectTrigger>
-                            <SelectValue placeholder={t('selectType')} />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {DOCUMENT_TYPES.map((type) => (
-                              <SelectItem key={type.value} value={type.value}>
-                                {docTypeLabel(type.value)}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="description">{t('descriptionOptional')}</Label>
-                        <Textarea
-                          id="description"
-                          placeholder={t('descriptionPlaceholder')}
-                          value={uploadDescription}
-                          onChange={(e) => setUploadDescription(e.target.value)}
-                        />
-                      </div>
-                    </div>
-                    <DialogFooter>
-                      <Button variant="outline" onClick={() => setUploadDialogOpen(false)}>
-                        {tCommon('actions.cancel')}
-                      </Button>
-                      <Button onClick={handleUploadDocument} disabled={uploading}>
-                        {uploading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                        {t('upload')}
-                      </Button>
-                    </DialogFooter>
-                  </DialogContent>
-                </Dialog>
-              </div>
-            </CardHeader>
-            <CardContent>
-              {patient.documents.length === 0 ? (
-                <div className="flex flex-col items-center justify-center h-[200px] text-center">
-                  <FolderOpen className="h-12 w-12 text-muted-foreground mb-4" />
-                  <p className="text-muted-foreground">{t('noDocuments')}</p>
-                  <p className="text-sm text-muted-foreground">{t('noDocumentsHint')}</p>
-                </div>
-              ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      {compareMode && <TableHead className="w-10" />}
-                      <TableHead>{t('colDocument')}</TableHead>
-                      <TableHead>{t('colType')}</TableHead>
-                      <TableHead>{t('colSize')}</TableHead>
-                      <TableHead>{t('colDate')}</TableHead>
-                      <TableHead className="text-right">{t('colActions')}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {patient.documents.map((doc) => {
-                      const IconComponent = getDocumentTypeIcon(doc.documentType)
-                      const isImage = doc.fileType.startsWith('image/')
-                      const isSelected = compareSelection.some((d) => d.id === doc.id)
-                      return (
-                        <TableRow key={doc.id} className={isSelected ? 'bg-blue-50' : ''}>
-                          {compareMode && (
-                            <TableCell>
-                              {isImage && (
-                                <input
-                                  type="checkbox"
-                                  checked={isSelected}
-                                  onChange={() => handleToggleCompare(doc)}
-                                  className="h-4 w-4"
-                                />
-                              )}
-                            </TableCell>
-                          )}
-                          <TableCell>
-                            <div className="flex items-center gap-3">
-                              {isImage ? (
-                                <div
-                                  className="flex h-10 w-10 items-center justify-center rounded bg-muted overflow-hidden cursor-pointer"
-                                  onClick={() => handlePreviewDocument(doc)}
-                                >
-                                  <img
-                                    src={uploadUrl(doc.filePath)}
-                                    alt=""
-                                    className="h-10 w-10 object-cover"
-                                  />
-                                </div>
-                              ) : (
-                                <div className="flex h-10 w-10 items-center justify-center rounded bg-muted">
-                                  <IconComponent className="h-5 w-5 text-muted-foreground" />
-                                </div>
-                              )}
-                              <div>
-                                <p className="font-medium">{doc.originalName}</p>
-                                {doc.description && (
-                                  <p className="text-sm text-muted-foreground">{doc.description}</p>
-                                )}
-                                {doc.annotations &&
-                                  (doc.annotations as Annotation[]).length > 0 && (
-                                    <Badge variant="secondary" className="text-xs mt-0.5">
-                                      {t('annotations', {
-                                        count: (doc.annotations as Annotation[]).length,
-                                      })}
-                                    </Badge>
-                                  )}
-                              </div>
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant="outline">{docTypeLabel(doc.documentType)}</Badge>
-                          </TableCell>
-                          <TableCell>{formatFileSize(doc.fileSize)}</TableCell>
-                          <TableCell>{fmt.formatDate(doc.createdAt)}</TableCell>
-                          <TableCell className="text-right whitespace-nowrap">
-                            {canPreview(doc) && (
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                title={t('preview')}
-                                aria-label={t('preview')}
-                                onClick={() => handlePreviewDocument(doc)}
-                              >
-                                <Eye className="h-4 w-4" />
-                              </Button>
-                            )}
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon">
-                                  <MoreHorizontal className="h-4 w-4" />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                {isImage && (
-                                  <>
-                                    <DropdownMenuItem onClick={() => setAnnotateDocument(doc)}>
-                                      <Pen className="h-4 w-4 mr-2" />
-                                      {t('annotate')}
-                                    </DropdownMenuItem>
-                                  </>
-                                )}
-                                <DropdownMenuItem onClick={() => handleDownloadDocument(doc)}>
-                                  <Download className="h-4 w-4 mr-2" />
-                                  {t('download')}
-                                </DropdownMenuItem>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem
-                                  className="text-destructive"
-                                  onClick={() => handleDeleteDocument(doc.id)}
-                                >
-                                  <Trash2 className="h-4 w-4 mr-2" />
-                                  {t('delete')}
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </TableCell>
-                        </TableRow>
-                      )
-                    })}
-                  </TableBody>
-                </Table>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Image Viewer */}
-          {viewDocument && (
-            <ImageViewer
-              open={!!viewDocument}
-              onOpenChange={(open) => {
-                if (!open) setViewDocument(null)
-              }}
-              src={uploadUrl(viewDocument.filePath)}
-              title={viewDocument.originalName}
-              subtitle={viewDocument.description || docTypeLabel(viewDocument.documentType)}
-              images={viewerImages}
-              currentIndex={viewerIndex}
-              onIndexChange={(idx) => {
-                setViewerIndex(idx)
-                setViewDocument(imageDocuments[idx])
-              }}
-              onDownload={() => handleDownloadDocument(viewDocument)}
-              onAnnotate={() => {
-                setViewDocument(null)
-                setAnnotateDocument(viewDocument)
-              }}
-              onCompare={
-                imageDocuments.length >= 2
-                  ? () => {
-                      setViewDocument(null)
-                      setCompareMode(true)
-                    }
-                  : undefined
-              }
-            />
-          )}
-
-          {/* PDF Preview */}
-          <Dialog open={!!pdfPreview} onOpenChange={(open) => !open && setPdfPreview(null)}>
-            {pdfPreview && (
-              <DialogContent className="flex h-[90vh] max-w-5xl flex-col">
-                <DialogHeader>
-                  <DialogTitle className="truncate pr-8">{pdfPreview.originalName}</DialogTitle>
-                  <DialogDescription>
-                    {pdfPreview.description || docTypeLabel(pdfPreview.documentType)}
-                  </DialogDescription>
-                </DialogHeader>
-                <iframe
-                  src={uploadUrl(pdfPreview.filePath)}
-                  title={pdfPreview.originalName}
-                  className="min-h-0 w-full flex-1 rounded border"
+        <TabsContent value="clinical">
+          <Tabs value={view} onValueChange={(next) => open('clinical', next)}>
+            {views}
+            <TabsContent value="diagnosis">
+              {clinical && (
+                <PatientDiagnosis
+                  patient={patient}
+                  data={clinical}
+                  role={role}
+                  onChanged={load}
+                  autoFocusNote={noteWanted}
                 />
-                <DialogFooter>
-                  <Button variant="outline" onClick={() => handleDownloadDocument(pdfPreview)}>
-                    <Download className="h-4 w-4 mr-2" />
-                    {t('download')}
-                  </Button>
-                </DialogFooter>
-              </DialogContent>
-            )}
-          </Dialog>
-
-          {/* Image Annotator */}
-          {annotateDocument && (
-            <ImageAnnotator
-              open={!!annotateDocument}
-              onOpenChange={(open) => {
-                if (!open) setAnnotateDocument(null)
-              }}
-              src={uploadUrl(annotateDocument.filePath)}
-              title={annotateDocument.originalName}
-              annotations={(annotateDocument.annotations as Annotation[]) || []}
-              onSave={(anns) => handleSaveAnnotations(annotateDocument.id, anns)}
-            />
-          )}
-
-          {/* Image Compare */}
-          {compareSelection.length === 2 && (
-            <ImageCompare
-              open={compareOpen}
-              onOpenChange={setCompareOpen}
-              before={{
-                src: uploadUrl(compareSelection[0].filePath),
-                title: compareSelection[0].originalName,
-                date: fmt.formatDate(compareSelection[0].createdAt),
-              }}
-              after={{
-                src: uploadUrl(compareSelection[1].filePath),
-                title: compareSelection[1].originalName,
-                date: fmt.formatDate(compareSelection[1].createdAt),
-              }}
-            />
-          )}
-        </TabsContent>
-
-        {/* Appointments Tab */}
-        <TabsContent value="appointments" className="space-y-6">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-              <div>
-                <CardTitle>{t('appointmentsTitle')}</CardTitle>
-                <CardDescription>{t('appointmentsDesc')}</CardDescription>
-              </div>
-              <Link href={`/appointments/new?patientId=${patient.id}`}>
-                <Button>
-                  <Calendar className="h-4 w-4 mr-2" />
-                  {t('newAppointment')}
-                </Button>
-              </Link>
-            </CardHeader>
-            <CardContent>
-              {patient.appointments.length === 0 ? (
-                <div className="flex flex-col items-center justify-center h-[200px]">
-                  <Calendar className="h-12 w-12 text-muted-foreground mb-4" />
-                  <p className="text-muted-foreground">{t('noAppointments')}</p>
-                </div>
-              ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t('colDateTime')}</TableHead>
-                      <TableHead>{t('colType')}</TableHead>
-                      <TableHead>{t('colDoctor')}</TableHead>
-                      <TableHead>{t('colStatus')}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {patient.appointments.map((apt) => (
-                      <TableRow key={apt.id}>
-                        <TableCell>
-                          <div>
-                            <p className="font-medium">{fmt.formatDate(apt.scheduledDate)}</p>
-                            <p className="text-sm text-muted-foreground">
-                              {fmt.formatTime(apt.scheduledDate)}
-                            </p>
-                          </div>
-                        </TableCell>
-                        <TableCell>{apt.appointmentType}</TableCell>
-                        <TableCell>
-                          {apt.doctor
-                            ? t('doctorName', {
-                                name: `${apt.doctor.firstName} ${apt.doctor.lastName}`,
-                              })
-                            : t('notAssigned')}
-                        </TableCell>
-                        <TableCell>
-                          <Badge
-                            variant={
-                              apt.status === 'COMPLETED'
-                                ? 'default'
-                                : apt.status === 'CANCELLED'
-                                  ? 'destructive'
-                                  : 'secondary'
-                            }
-                          >
-                            {apt.status}
-                          </Badge>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
               )}
-            </CardContent>
-          </Card>
+            </TabsContent>
+            <TabsContent value="plans">
+              {clinical && <PatientPlans patient={patient} data={clinical} role={role} />}
+            </TabsContent>
+            <TabsContent value="appointments">
+              <PatientAppointments patient={patient} />
+            </TabsContent>
+            <TabsContent value="history">
+              <PatientTreatments patient={patient} />
+            </TabsContent>
+          </Tabs>
         </TabsContent>
-
-        {/* Treatments Tab */}
-        <TabsContent value="treatments" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>{t('treatmentHistory')}</CardTitle>
-              <CardDescription>{t('treatmentHistoryDesc')}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {patient.treatments.length === 0 ? (
-                <div className="flex flex-col items-center justify-center h-[200px]">
-                  <Stethoscope className="h-12 w-12 text-muted-foreground mb-4" />
-                  <p className="text-muted-foreground">{t('noTreatments')}</p>
-                </div>
-              ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t('colDate')}</TableHead>
-                      <TableHead>{t('colProcedure')}</TableHead>
-                      <TableHead>{t('colCategory')}</TableHead>
-                      <TableHead>{t('colDoctor')}</TableHead>
-                      <TableHead>{t('colStatus')}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {patient.treatments.map((treatment) => (
-                      <TableRow key={treatment.id}>
-                        <TableCell>{fmt.formatDate(treatment.createdAt)}</TableCell>
-                        <TableCell className="font-medium">{treatment.procedure.name}</TableCell>
-                        <TableCell>
-                          <Badge variant="outline">{treatment.procedure.category}</Badge>
-                        </TableCell>
-                        <TableCell>
-                          {treatment.doctor
-                            ? t('doctorName', {
-                                name: `${treatment.doctor.firstName} ${treatment.doctor.lastName}`,
-                              })
-                            : t('na')}
-                        </TableCell>
-                        <TableCell>
-                          <Badge
-                            variant={
-                              treatment.status === 'COMPLETED'
-                                ? 'default'
-                                : treatment.status === 'CANCELLED'
-                                  ? 'destructive'
-                                  : 'secondary'
-                            }
-                          >
-                            {treatment.status}
-                          </Badge>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              )}
-            </CardContent>
-          </Card>
+        <TabsContent value="administration">
+          <Tabs value={view} onValueChange={(next) => open('administration', next)}>
+            {views}
+            <TabsContent value="billing">
+              <PatientInvoices patient={patient} />
+            </TabsContent>
+            <TabsContent value="payments">
+              <PatientPayments patient={patient} />
+            </TabsContent>
+            <TabsContent value="documents">
+              <PatientDocuments patient={patient} onChanged={load} />
+            </TabsContent>
+            <TabsContent value="forms">
+              <PatientFormSubmissions patientId={patient.id} />
+            </TabsContent>
+            <TabsContent value="insurance">
+              <PatientInsurance patientId={patient.id} />
+            </TabsContent>
+          </Tabs>
         </TabsContent>
-
-        {/* Billing Tab */}
-        <TabsContent value="billing" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>{t('billingHistory')}</CardTitle>
-              <CardDescription>{t('billingHistoryDesc')}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {patient.invoices.length === 0 ? (
-                <div className="flex flex-col items-center justify-center h-[200px]">
-                  <CreditCard className="h-12 w-12 text-muted-foreground mb-4" />
-                  <p className="text-muted-foreground">{t('noInvoices')}</p>
-                </div>
-              ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t('colInvoice')}</TableHead>
-                      <TableHead>{t('colDate')}</TableHead>
-                      <TableHead>{t('colAmount')}</TableHead>
-                      <TableHead>{t('colPaid')}</TableHead>
-                      <TableHead>{t('colStatus')}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {patient.invoices.map((invoice) => {
-                      const totalPaid = invoice.payments.reduce(
-                        (sum: number, p: any) => sum + Number(p.amount),
-                        0
-                      )
-                      return (
-                        <TableRow key={invoice.id}>
-                          <TableCell className="font-medium">{invoice.invoiceNumber}</TableCell>
-                          <TableCell>{fmt.formatDate(invoice.createdAt)}</TableCell>
-                          <TableCell>{fmt.formatCurrency(invoice.totalAmount)}</TableCell>
-                          <TableCell>{fmt.formatCurrency(totalPaid)}</TableCell>
-                          <TableCell>
-                            <Badge
-                              variant={
-                                invoice.status === 'PAID'
-                                  ? 'default'
-                                  : invoice.status === 'CANCELLED'
-                                    ? 'destructive'
-                                    : 'secondary'
-                              }
-                            >
-                              {invoice.status}
-                            </Badge>
-                          </TableCell>
-                        </TableRow>
-                      )
-                    })}
-                  </TableBody>
-                </Table>
-              )}
-            </CardContent>
-          </Card>
+        <TabsContent value="gallery">
+          <PatientDocuments patient={patient} onChanged={load} gallery />
         </TabsContent>
-
-        {/* Forms Tab */}
-        <TabsContent value="forms" className="space-y-6">
-          <PatientFormSubmissions patientId={patient.id} />
-        </TabsContent>
-
-        {/* Insurance Tab */}
-        <TabsContent value="insurance" className="space-y-6">
-          <PatientInsurance patientId={patient.id} />
+        <TabsContent value="activity">
+          <PatientActivity
+            patientId={patient.id}
+            canSeeNotes={['ADMIN', 'DOCTOR', 'RECEPTIONIST'].includes(role ?? '')}
+          />
         </TabsContent>
       </Tabs>
       {ConfirmDialogComponent}

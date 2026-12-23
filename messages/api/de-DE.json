@@ -370,7 +370,6 @@
   "Invalid tab": "Ungültiger Reiter",
   "Invalid time format. Use HH:MM (24-hour format)": "Ungültiges Zeitformat. Verwenden Sie HH:MM (24-Stunden-Format)",
   "Invalid token": "Ungültiger Code",
-  "Invalid tooth number. Use FDI notation (11-18, 21-28, 31-38, 41-48)": "Ungültige Zahnnummer. Verwenden Sie die FDI-Notation (11–18, 21–28, 31–38, 41–48)",
   "Invalid trigger type. Valid: {valid}": "Ungültiger Auslösertyp. Gültig: {valid}",
   "Inventory item not found": "Lagerartikel nicht gefunden",
   "Invite not found": "Einladung nicht gefunden",
@@ -636,5 +635,17 @@
   "Recall not found": "Recall nicht gefunden",
   "Write a message first": "Schreiben Sie zuerst eine Nachricht",
   "The reminder could not be sent: {reason}": "Die Erinnerung konnte nicht gesendet werden: {reason}",
-  "Days before must be between 0 and 60": "Die Tage davor müssen zwischen 0 und 60 liegen"
+  "Days before must be between 0 and 60": "Die Tage davor müssen zwischen 0 und 60 liegen",
+  "Invalid tooth number. Use FDI notation (11-48, or 51-85 for primary teeth)": "Ungültige Zahnnummer. Verwenden Sie die FDI-Notation (11-48, bei Milchzähnen 51-85)",
+  "Failed to load the clinical record": "Die klinische Akte konnte nicht geladen werden",
+  "Start the plan before marking its procedures done": "Starten Sie den Plan, bevor Sie Behandlungen als erledigt markieren",
+  "Choose a procedure and its teeth": "Wählen Sie eine Behandlung und die Zähne",
+  "This plan can no longer be added to from the chart": "Dieser Plan kann über das Schema nicht mehr ergänzt werden",
+  "This procedure can no longer be removed from the chart": "Diese Behandlung kann über das Schema nicht mehr entfernt werden",
+  "Failed to load the notes": "Die Notizen konnten nicht geladen werden",
+  "Write the note first": "Schreiben Sie zuerst die Notiz",
+  "Failed to save the note": "Die Notiz konnte nicht gespeichert werden",
+  "Note not found": "Notiz nicht gefunden",
+  "Failed to load the message preferences": "Die Nachrichteneinstellungen konnten nicht geladen werden",
+  "Failed to save the message preferences": "Die Nachrichteneinstellungen konnten nicht gespeichert werden"
 }

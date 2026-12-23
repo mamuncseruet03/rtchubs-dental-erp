@@ -31,6 +31,7 @@ import {
   User,
   Phone,
   Mail,
+  MapPin,
   FileText,
   CheckCircle,
   XCircle,
@@ -48,7 +49,20 @@ import {
   calculatePlanProgress,
 } from '@/lib/treatment-utils'
 
+import { MedicalHistoryCard } from '@/components/patients/detail/info'
+import type { Patient } from '@/components/patients/detail/types'
+import { isOpenPlan, type ClinicalData } from '@/components/patients/clinical-types'
+import { PatientNotes } from '@/components/patients/notes'
+import { Odontogram } from '@/components/patients/odontogram'
+import { selectClass } from '@/components/schedule/types'
+import { useToast } from '@/hooks/use-toast'
 import { formatTime } from '@/lib/appointment-utils'
+import { useSession } from '@/lib/auth-client'
+import type { SessionUser } from '@/components/schedule/types'
+import { bloodGroupLabel, patientAge } from '@/lib/patient-format'
+
+/** The way a plan goes; a cancelled one leaves it. */
+const STEPS = ['DRAFT', 'PROPOSED', 'ACCEPTED', 'IN_PROGRESS', 'COMPLETED']
 
 interface TreatmentPlanItem {
   id: string
@@ -57,6 +71,7 @@ interface TreatmentPlanItem {
   estimatedCost: string | number
   notes: string | null
   status: string
+  treatmentId: string | null
   appointment: {
     id: string
     scheduledDate: string
@@ -98,7 +113,14 @@ interface TreatmentPlan {
     phone: string
     email: string | null
     dateOfBirth: string | null
+    age: number | null
     gender: string | null
+    bloodGroup: string | null
+    address: string | null
+    city: string | null
+    emergencyContactName: string | null
+    emergencyContactPhone: string | null
+    medicalHistory: Patient['medicalHistory']
   }
   items: TreatmentPlanItem[]
 }
@@ -110,6 +132,15 @@ export default function TreatmentPlanDetailPage({ params }: { params: Promise<{ 
   const tItemStatus = useTranslations('treatments.itemStatus')
   const tCategory = useTranslations('treatments.category')
   const fmt = useClinicFormatters()
+  const tPlan = useTranslations('record.plan')
+  const tRecord = useTranslations('record.page')
+  const tGender = useTranslations('patients.gender')
+  const { toast } = useToast()
+  const { data: session } = useSession()
+  const role = (session?.user as SessionUser | undefined)?.role
+  const clinician = role === 'ADMIN' || role === 'DOCTOR'
+  const [clinical, setClinical] = useState<ClinicalData | null>(null)
+  const [doctorId, setDoctorId] = useState('')
   const [plan, setPlan] = useState<TreatmentPlan | null>(null)
   const [loading, setLoading] = useState(true)
   const [actionLoading, setActionLoading] = useState(false)
@@ -118,11 +149,16 @@ export default function TreatmentPlanDetailPage({ params }: { params: Promise<{ 
 
   const fetchPlan = async () => {
     try {
-      setLoading(true)
       const response = await fetch(`/api/treatment-plans/${id}`)
       if (!response.ok) throw new Error('Failed to fetch treatment plan')
       const data = await response.json()
       setPlan(data)
+      const record = await fetch(`/api/patients/${data.patient.id}/clinical`)
+      if (record.ok) {
+        const result: ClinicalData = await record.json()
+        setClinical(result)
+        if (result.doctors?.length === 1) setDoctorId(result.doctors[0].id)
+      }
     } catch (error) {
       console.error('Error fetching treatment plan:', error)
     } finally {
@@ -132,62 +168,36 @@ export default function TreatmentPlanDetailPage({ params }: { params: Promise<{ 
 
   useEffect(() => {
     fetchPlan()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id])
 
-  const handleStatusChange = async (status: string) => {
+  const send = async (url: string, method: string, body?: unknown) => {
+    setActionLoading(true)
     try {
-      setActionLoading(true)
-      const response = await fetch(`/api/treatment-plans/${id}`, {
-        method: 'PUT',
+      const response = await fetch(url, {
+        method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status }),
+        body: body ? JSON.stringify(body) : undefined,
       })
-      if (!response.ok) throw new Error('Failed to update status')
-      fetchPlan()
-    } catch (error) {
-      console.error('Error updating status:', error)
+      if (response.ok) return true
+      const { error } = await response.json().catch(() => ({}))
+      toast({ variant: 'destructive', title: tPlan('failed'), description: error })
+    } catch {
+      toast({ variant: 'destructive', title: tPlan('failed') })
     } finally {
+      await fetchPlan()
       setActionLoading(false)
     }
+    return false
   }
-
+  const update = (body: object) => send(`/api/treatment-plans/${id}`, 'PUT', body)
+  const handleStatusChange = (status: string) => update({ status })
   const handleConsentGiven = async () => {
-    try {
-      setActionLoading(true)
-      const response = await fetch(`/api/treatment-plans/${id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          consentGiven: true,
-          status: plan?.status === 'PROPOSED' ? 'ACCEPTED' : plan?.status,
-        }),
-      })
-      if (!response.ok) throw new Error('Failed to record consent')
-      setConsentDialogOpen(false)
-      fetchPlan()
-    } catch (error) {
-      console.error('Error recording consent:', error)
-    } finally {
-      setActionLoading(false)
-    }
+    const status = plan?.status === 'PROPOSED' ? 'ACCEPTED' : plan?.status
+    if (await update({ consentGiven: true, status })) setConsentDialogOpen(false)
   }
-
   const handleCancelPlan = async () => {
-    try {
-      setActionLoading(true)
-      const response = await fetch(`/api/treatment-plans/${id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: 'CANCELLED' }),
-      })
-      if (!response.ok) throw new Error('Failed to cancel plan')
-      setCancelDialogOpen(false)
-      fetchPlan()
-    } catch (error) {
-      console.error('Error cancelling plan:', error)
-    } finally {
-      setActionLoading(false)
-    }
+    if (await update({ status: 'CANCELLED' })) setCancelDialogOpen(false)
   }
 
   const getStatusBadge = (status: string) => {
@@ -235,6 +245,9 @@ export default function TreatmentPlanDetailPage({ params }: { params: Promise<{ 
   }
 
   const progress = calculatePlanProgress(plan.items)
+  const { patient } = plan
+  const age = patientAge(patient)
+  const marking = clinician && plan.status === 'IN_PROGRESS'
 
   return (
     <div className="space-y-6">
@@ -257,7 +270,12 @@ export default function TreatmentPlanDetailPage({ params }: { params: Promise<{ 
                 </Badge>
               )}
             </div>
-            <p className="text-muted-foreground">{plan.title}</p>
+            <p className="text-muted-foreground">
+              {plan.title} ·{' '}
+              <Link href={`/patients/${patient.id}`} className="text-primary hover:underline">
+                {patient.firstName} {patient.lastName}
+              </Link>
+            </p>
           </div>
         </div>
         <div className="flex gap-2 flex-wrap">
@@ -312,9 +330,26 @@ export default function TreatmentPlanDetailPage({ params }: { params: Promise<{ 
         </div>
       </div>
 
+      {plan.status !== 'CANCELLED' && (
+        <ol className="grid grid-cols-5 gap-2 text-center text-xs sm:text-sm">
+          {STEPS.map((step, i) => {
+            const at = STEPS.indexOf(plan.status)
+            return (
+              <li
+                key={step}
+                aria-current={i === at ? 'step' : undefined}
+                className={`border-t-4 pt-2 ${i <= at ? 'border-primary' : 'text-muted-foreground'} ${i === at ? 'font-semibold' : ''}`}
+              >
+                {tStatus(step)}
+              </li>
+            )
+          })}
+        </ol>
+      )}
+
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main Content */}
-        <div className="lg:col-span-2 space-y-6">
+        <div className="min-w-0 lg:col-span-2 space-y-6">
           {/* Progress */}
           <Card>
             <CardHeader>
@@ -336,11 +371,37 @@ export default function TreatmentPlanDetailPage({ params }: { params: Promise<{ 
             </CardContent>
           </Card>
 
+          {/* The plan's teeth; more can be added until the patient agrees */}
+          {clinical && (
+            <Odontogram
+              patientId={patient.id}
+              data={clinical}
+              canEdit={clinician && isOpenPlan(plan) && !plan.consentGiven}
+              planId={plan.id}
+              onChanged={fetchPlan}
+            />
+          )}
+
           {/* Procedures */}
           <Card>
             <CardHeader>
               <CardTitle>{t('treatmentProcedures')}</CardTitle>
               <CardDescription>{t('treatmentProceduresDesc')}</CardDescription>
+              {marking && clinical && (
+                <select
+                  aria-label={tPlan('performedBy')}
+                  className={selectClass}
+                  value={doctorId}
+                  onChange={(e) => setDoctorId(e.target.value)}
+                >
+                  <option value="">{tPlan('performedBy')}</option>
+                  {clinical.doctors.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      Dr. {d.firstName} {d.lastName}
+                    </option>
+                  ))}
+                </select>
+              )}
             </CardHeader>
             <CardContent>
               <Table>
@@ -388,15 +449,42 @@ export default function TreatmentPlanDetailPage({ params }: { params: Promise<{ 
                         )}
                       </TableCell>
                       <TableCell>
-                        {item.status === 'PENDING' && plan.status === 'IN_PROGRESS' && (
-                          <Link
-                            href={`/treatments/new?patientId=${plan.patient.id}&procedureId=${item.procedure.id}`}
-                          >
-                            <Button size="sm" variant="outline">
-                              {t('start')}
+                        <div className="flex flex-col gap-1">
+                          {marking && !['COMPLETED', 'CANCELLED'].includes(item.status) && (
+                            <Button
+                              size="sm"
+                              disabled={actionLoading || !doctorId}
+                              title={doctorId ? undefined : tPlan('chooseDoctor')}
+                              onClick={() =>
+                                send(`/api/patients/${patient.id}/performed`, 'POST', {
+                                  planItemId: item.id,
+                                  doctorId,
+                                })
+                              }
+                            >
+                              {tPlan('markDone')}
                             </Button>
-                          </Link>
-                        )}
+                          )}
+                          {clinician &&
+                            item.status === 'COMPLETED' &&
+                            (item.treatmentId ? (
+                              <Link
+                                href={`/treatments/${item.treatmentId}`}
+                                className="text-xs text-primary hover:underline"
+                              >
+                                {tPlan('viewTreatment')}
+                              </Link>
+                            ) : (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={actionLoading}
+                                onClick={() => send(`/api/schedule/plan-items/${item.id}`, 'POST')}
+                              >
+                                {tPlan('reopen')}
+                              </Button>
+                            ))}
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -425,6 +513,8 @@ export default function TreatmentPlanDetailPage({ params }: { params: Promise<{ 
               </CardContent>
             </Card>
           )}
+
+          <PatientNotes patientId={patient.id} role={role} type="PLAN" planId={plan.id} />
         </div>
 
         {/* Sidebar */}
@@ -447,6 +537,15 @@ export default function TreatmentPlanDetailPage({ params }: { params: Promise<{ 
                     {plan.patient.firstName} {plan.patient.lastName}
                   </div>
                   <div className="text-sm text-muted-foreground">{plan.patient.patientId}</div>
+                  <div className="text-sm text-muted-foreground">
+                    {[
+                      age !== null && tRecord('age', { age }),
+                      patient.gender && tGender.has(patient.gender) && tGender(patient.gender),
+                      bloodGroupLabel(patient.bloodGroup),
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </div>
                 </div>
               </div>
 
@@ -463,6 +562,18 @@ export default function TreatmentPlanDetailPage({ params }: { params: Promise<{ 
                     {plan.patient.email}
                   </div>
                 )}
+                {(patient.address || patient.city) && (
+                  <div className="flex items-center gap-2">
+                    <MapPin className="h-4 w-4 shrink-0 text-muted-foreground" />
+                    {[patient.address, patient.city].filter(Boolean).join(', ')}
+                  </div>
+                )}
+                {patient.emergencyContactName && (
+                  <div>
+                    <span className="text-muted-foreground">{tPlan('emergency')}:</span>{' '}
+                    {patient.emergencyContactName} {patient.emergencyContactPhone}
+                  </div>
+                )}
               </div>
 
               <Link href={`/patients/${plan.patient.id}`}>
@@ -472,6 +583,8 @@ export default function TreatmentPlanDetailPage({ params }: { params: Promise<{ 
               </Link>
             </CardContent>
           </Card>
+
+          <MedicalHistoryCard patient={patient} />
 
           {/* Plan Summary */}
           <Card>

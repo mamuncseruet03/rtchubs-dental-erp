@@ -18,8 +18,10 @@ export async function POST(_: NextRequest, { params }: { params: Promise<{ id: s
   }
 
   try {
+    const { id } = await params
+    // One recorded as a treatment stays done: that record would still say so.
     const { count } = await prisma.treatmentPlanItem.updateMany({
-      where: { id: (await params).id, treatmentPlan: { hospitalId }, status: 'COMPLETED' },
+      where: { id, treatmentPlan: { hospitalId }, status: 'COMPLETED', treatmentId: null },
       data: { status: 'PENDING', appointmentId: null },
     })
     if (count === 0) {
@@ -28,6 +30,10 @@ export async function POST(_: NextRequest, { params }: { params: Promise<{ id: s
         { status: 404 }
       )
     }
+    await prisma.treatmentPlan.updateMany({
+      where: { hospitalId, status: 'COMPLETED', items: { some: { id } } },
+      data: { status: 'IN_PROGRESS', completedDate: null },
+    })
     return NextResponse.json({ success: true })
   } catch (error) {
     logger.error({ err: error }, 'Error reopening planned procedure:')

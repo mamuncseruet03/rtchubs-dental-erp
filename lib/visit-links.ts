@@ -5,7 +5,7 @@ import { FREED_STATUSES } from './schedule'
  * What a visit was booked for: procedures of a treatment plan, and a recall.
  * Both follow the visit: booked with it, done with it, open again without it.
  */
-type Db = Pick<typeof prisma, 'treatmentPlanItem' | 'recall'>
+type Db = Pick<typeof prisma, 'treatmentPlanItem' | 'treatmentPlan' | 'recall'>
 
 /**
  * Procedures still to be booked. One whose visit was called off somewhere that
@@ -76,6 +76,17 @@ export async function linkRecall(db: Db, appointmentId: string, recallId: string
   })
 }
 
+/** Closes plans under way that have nothing left to do. */
+export async function finishPlans(db: Pick<Db, 'treatmentPlan'>, item: object) {
+  await db.treatmentPlan.updateMany({
+    where: {
+      status: 'IN_PROGRESS',
+      items: { some: item, none: { status: { in: ['PENDING', 'SCHEDULED', 'IN_PROGRESS'] } } },
+    },
+    data: { status: 'COMPLETED', completedDate: new Date() },
+  })
+}
+
 /** Carries a visit's new status over to what it was booked for. */
 export async function syncVisit(db: Db, appointmentId: string, status: string) {
   if ((FREED_STATUSES as readonly string[]).includes(status)) {
@@ -93,6 +104,7 @@ export async function syncVisit(db: Db, appointmentId: string, status: string) {
       data: { status },
     })
     if (status === 'COMPLETED') {
+      await finishPlans(db, { appointmentId })
       await db.recall.updateMany({
         where: { appointmentId, status: 'BOOKED' },
         data: { status: 'DONE' },

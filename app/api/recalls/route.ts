@@ -24,6 +24,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
+    const patientId = request.nextUrl.searchParams.get('patientId')
     const closed = request.nextUrl.searchParams.get('closed') === '1'
     const clinic = await prisma.hospital.findUniqueOrThrow({
       where: { id: hospitalId },
@@ -31,7 +32,13 @@ export async function GET(request: NextRequest) {
     })
     const today = clinicNow(clinic.timezone).date
     const recalls = await prisma.recall.findMany({
-      where: { hospitalId, status: { in: closed ? ['DONE', 'DISMISSED'] : ['OPEN', 'BOOKED'] } },
+      where: {
+        hospitalId,
+        // One patient's are shown whole, with what was done before.
+        ...(patientId
+          ? { patientId }
+          : { status: { in: closed ? ['DONE', 'DISMISSED'] : ['OPEN', 'BOOKED'] } }),
+      },
       include: {
         patient: {
           select: {

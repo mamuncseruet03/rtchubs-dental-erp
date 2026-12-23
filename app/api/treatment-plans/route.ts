@@ -3,31 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { requireAuthAndRole } from '@/lib/api-helpers'
 import { logger } from '@/lib/logger'
 import { translateError } from '@/lib/i18n/api-messages'
-
-// Generate unique plan number for a hospital
-async function generatePlanNumber(hospitalId: string): Promise<string> {
-  const today = new Date()
-  const prefix = `PLN${today.getFullYear()}${String(today.getMonth() + 1).padStart(2, '0')}`
-
-  const lastPlan = await prisma.treatmentPlan.findFirst({
-    where: {
-      hospitalId,
-      planNumber: {
-        startsWith: prefix,
-      },
-    },
-    orderBy: {
-      planNumber: 'desc',
-    },
-  })
-
-  if (lastPlan) {
-    const lastNumber = parseInt(lastPlan.planNumber.slice(-4))
-    return `${prefix}${String(lastNumber + 1).padStart(4, '0')}`
-  }
-
-  return `${prefix}0001`
-}
+import { generatePlanNumber } from '@/lib/clinical-numbers'
 
 // GET - List treatment plans with filters
 export async function GET(request: NextRequest) {
@@ -196,7 +172,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Generate plan number unique to this hospital
-    const planNumber = await generatePlanNumber(hospitalId)
+    const planNumber = await generatePlanNumber(prisma, hospitalId)
 
     // Calculate estimated cost and duration
     let estimatedCost = 0
