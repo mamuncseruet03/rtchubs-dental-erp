@@ -467,7 +467,12 @@ export default function AppointmentsPage() {
                             <User className="h-4 w-4 text-primary" />
                           </div>
                           <div>
-                            <div className="font-medium">{getPatientName(appointment.patient)}</div>
+                            <Link
+                              href={`/appointments/${appointment.id}`}
+                              className="font-medium hover:underline"
+                            >
+                              {getPatientName(appointment.patient)}
+                            </Link>
                             <div className="flex items-center gap-1 text-sm text-muted-foreground">
                               <Phone className="h-3 w-3" />
                               {appointment.patient.phone}
