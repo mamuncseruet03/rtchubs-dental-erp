@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { getNavigationForRole } from '@/config/nav'
+import { useRoleMenu } from './use-role-menu'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { useSidebar } from './sidebar-context'
@@ -22,7 +22,7 @@ export function MobileSidebar({ role, hospitalName, hospitalLogo }: MobileSideba
   const t = useTranslations('layout')
   const tNav = useTranslations('nav')
   const pathname = usePathname()
-  const navigation = getNavigationForRole(role)
+  const navigation = useRoleMenu(role)
   const { mobileOpen, setMobileOpen } = useSidebar()
 
   // Close on route change

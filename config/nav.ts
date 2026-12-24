@@ -334,6 +334,7 @@ export const navigation: NavSection[] = [
   {
     title: 'Administration',
     items: [
+      { title: 'Users and Roles', href: '/settings/users', icon: UserCog, roles: ['ADMIN'] },
       {
         title: 'Staff',
         href: '/staff',

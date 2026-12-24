@@ -284,9 +284,12 @@ export default function PatientsPage() {
                         <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10">
                           <User className="h-4 w-4 text-primary" />
                         </div>
-                        <div className="font-medium">
+                        <Link
+                          href={`/patients/${patient.id}`}
+                          className="font-medium text-primary hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+                        >
                           {patient.firstName} {patient.lastName}
-                        </div>
+                        </Link>
                       </div>
                     </TableCell>
                     <TableCell>
