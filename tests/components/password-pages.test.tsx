@@ -36,7 +36,7 @@ vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: h.toast }) }))
 import ForgotPasswordPage from '@/app/(auth)/forgot-password/page'
 import ResetPasswordPage from '@/app/(auth)/reset-password/page'
 import ChangePasswordPage from '@/app/(auth)/change-password/page'
-import LoginPage from '@/app/(auth)/login/page'
+import { LoginScreen as LoginPage } from '@/app/(auth)/login/login-form'
 
 const policy = {
   minLength: 10,

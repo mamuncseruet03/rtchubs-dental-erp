@@ -393,8 +393,8 @@ async function smokeRender(Component: React.ComponentType) {
 
 describe('Smoke Tests — Pages render without crashing', () => {
   it('Login page loads', async () => {
-    const { default: LoginPage } = await import('@/app/(auth)/login/page')
-    const container = await smokeRender(LoginPage)
+    const { LoginScreen } = await import('@/app/(auth)/login/login-form')
+    const container = await smokeRender(LoginScreen)
     // Should have a form or card
     expect(container.querySelector('form, [class*="card"], input')).toBeTruthy()
   })

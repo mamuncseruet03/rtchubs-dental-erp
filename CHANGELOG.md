@@ -18,6 +18,9 @@ Adds a Schedule and a new patient record. Includes five database migrations
 
 ### Added
 
+- **Test mode**: with `mode=test` in `.env`, the login page has a button per role
+  that signs in as that role's demo user. The seed adds a demo lab technician
+  and accountant.
 - **Schedule**: appointments by week, by day (a column for each doctor or chair)
   and on a board of who is waiting, in a chair or finished. Click or drag to
   book, drag to move or lengthen.

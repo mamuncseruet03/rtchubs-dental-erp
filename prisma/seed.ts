@@ -17,6 +17,7 @@ import {
 } from '../lib/generated/prisma/enums'
 import bcrypt from 'bcryptjs'
 import { getSeedData } from './seed-data'
+import { seedDemoLabAndAccounts } from './demo-staff'
 import { syncCredentialAccount } from '../lib/auth-credentials'
 import { prisma } from '../lib/prisma'
 
@@ -163,6 +164,8 @@ async function main() {
 
   await syncCredentialAccount(prisma, receptionist.id, receptionist.password)
   console.log('Created receptionist user:', receptionist.email)
+
+  await seedDemoLabAndAccounts(hospital.id)
 
   // Create sample patients
   const patients = [

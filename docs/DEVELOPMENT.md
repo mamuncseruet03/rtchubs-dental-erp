@@ -44,12 +44,21 @@ better. `docker-compose.dev.yml` is a convenience for contributors and is
 
 ### Demo account (after seeding)
 
-| Role  | Email                   | Password    |
-| ----- | ----------------------- | ----------- |
-| Admin | `admin@demo-dental.com` | `Admin@123` |
+| Role           | Email                       | Password        |
+| -------------- | --------------------------- | --------------- |
+| Admin          | `admin@demo-dental.com`     | `Admin@123`     |
+| Doctor         | `doctor@demo-dental.com`    | `Doctor@123`    |
+| Receptionist   | `reception@demo-dental.com` | `Reception@123` |
+| Lab technician | `lab@demo-dental.com`       | `LabTech@123`   |
+| Accountant     | `accounts@demo-dental.com`  | `Accounts@123`  |
 
-The seed also creates a doctor (`doctor@demo-dental.com` / `Doctor@123`) and a
-receptionist. Never seed a production database.
+Never seed a production database.
+
+### Test mode
+
+Put `mode=test` in `.env` and restart the app to get one button per role on the
+login page. Each signs in as that role's demo user with no password. With any
+other value, or none, the buttons and the endpoint behind them are gone.
 
 ## What Compose gives you
 

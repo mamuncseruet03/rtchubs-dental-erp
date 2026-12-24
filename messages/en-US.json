@@ -35,6 +35,17 @@
       "noAccount": "Don't have an account?",
       "signUp": "Sign up for free",
       "demoCredentials": "Demo credentials:",
+      "testMode": {
+        "heading": "Test mode: sign in as",
+        "failed": "Could not sign in as this role. Run the database seed to add the demo users.",
+        "roles": {
+          "ADMIN": "Admin",
+          "DOCTOR": "Doctor",
+          "RECEPTIONIST": "Receptionist",
+          "LAB_TECH": "Lab Technician",
+          "ACCOUNTANT": "Accountant"
+        }
+      },
       "loginFailed": "Login failed",
       "invalidCredentials": "Invalid email or password. Please try again.",
       "errorTitle": "Error",

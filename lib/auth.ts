@@ -16,6 +16,8 @@ import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from './password-policy'
 import { trustedProxies } from './trusted-proxies'
 import { currentAuditActor } from './audit-context'
 import { recordSignIn } from './audit-log'
+import { testRoleSignIn } from './auth-test-mode'
+import { isTestMode } from './test-mode'
 
 // Better Auth replaces next-auth as the staff/web session layer. The two
 // independent token paths are unchanged and intentionally NOT routed through
@@ -136,6 +138,8 @@ export const auth = betterAuth({
     customRules: {
       '/sign-in/email': { window: 60, max: 5 },
       '/sign-in/oauth2': { window: 60, max: 10 },
+      // Test mode only: room to click back and forth between roles.
+      '/sign-in/test-role': { window: 60, max: 60 },
       // Each request sends an email.
       '/request-password-reset': { window: 60, max: 3 },
       '/reset-password': { window: 60, max: 10 },
@@ -216,6 +220,8 @@ export const auth = betterAuth({
 
   plugins: [
     ...oidcPlugins,
+    // One-click demo sign-in, only with `mode=test` (lib/test-mode).
+    ...(isTestMode() ? [testRoleSignIn()] : []),
     // Add staffId (a Staff relation, not a User column) to the session user so
     // callers that read session.user.staffId keep working.
     customSession(async ({ user, session }) => {
