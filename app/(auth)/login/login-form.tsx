@@ -8,12 +8,28 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Loader2 } from 'lucide-react'
+import {
+  Calculator,
+  ConciergeBell,
+  FlaskConical,
+  Loader2,
+  ShieldUser,
+  Stethoscope,
+  type LucideIcon,
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useToast } from '@/hooks/use-toast'
+
+const ROLE_ICONS: Record<DemoRole, LucideIcon> = {
+  ADMIN: ShieldUser,
+  DOCTOR: Stethoscope,
+  RECEPTIONIST: ConciergeBell,
+  LAB_TECH: FlaskConical,
+  ACCOUNTANT: Calculator,
+}
 
 const loginSchema = z.object({
   email: z.string().email('Please enter a valid email address'),
@@ -173,19 +189,26 @@ function LoginForm({ testMode }: { testMode: boolean }) {
           <div className="mt-4 border-t pt-4">
             <p className="text-center text-xs text-muted-foreground">{t('testMode.heading')}</p>
             <div className="mt-3 grid grid-cols-2 gap-2">
-              {DEMO_USERS.map(({ role }) => (
-                <Button
-                  key={role}
-                  type="button"
-                  variant="outline"
-                  className="first:col-span-2"
-                  disabled={isLoading}
-                  onClick={() => onTestRole(role)}
-                >
-                  {pendingRole === role && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  {t(`testMode.roles.${role}`)}
-                </Button>
-              ))}
+              {DEMO_USERS.map(({ role }) => {
+                const RoleIcon = ROLE_ICONS[role]
+                return (
+                  <Button
+                    key={role}
+                    type="button"
+                    variant="outline"
+                    className="first:col-span-2"
+                    disabled={isLoading}
+                    onClick={() => onTestRole(role)}
+                  >
+                    {pendingRole === role ? (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                      <RoleIcon className="mr-2 h-4 w-4 text-primary" />
+                    )}
+                    {t(`testMode.roles.${role}`)}
+                  </Button>
+                )
+              })}
             </div>
           </div>
         ) : (
