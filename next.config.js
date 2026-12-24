@@ -7,6 +7,12 @@ const withNextIntl = createNextIntlPlugin('./lib/i18n/request.ts')
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'standalone',
+  // `next dev` blocks its assets for hosts other than localhost. List the ones
+  // other devices use to open it (host names or IPs, comma separated).
+  allowedDevOrigins: (process.env.DEV_ALLOWED_HOSTS || '')
+    .split(',')
+    .map((host) => host.trim())
+    .filter(Boolean),
   // pino does dynamic requires (transports); keep it a native server dependency
   // rather than bundling it into route handlers.
   serverExternalPackages: ['pino'],

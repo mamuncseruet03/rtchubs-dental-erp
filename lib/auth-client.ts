@@ -1,6 +1,7 @@
 'use client'
 
 import { createAuthClient } from 'better-auth/react'
+import type { DemoRole } from './test-mode'
 
 // Browser-side Better Auth client. Base client covers signIn.email / signOut /
 // useSession; OIDC/SSO sign-in goes through the generic-oauth endpoint below.
@@ -29,4 +30,9 @@ export async function signInWithOidc(callbackURL: string): Promise<void> {
   if (data?.url) {
     window.location.href = data.url
   }
+}
+
+/** Sign in as a role's demo user. The server allows it only with `mode=test`. */
+export function signInAsTestRole(role: DemoRole) {
+  return authClient.$fetch('/sign-in/test-role', { method: 'POST', body: { role } })
 }

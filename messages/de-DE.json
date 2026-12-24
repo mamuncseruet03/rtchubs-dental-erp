@@ -35,6 +35,17 @@
       "noAccount": "Noch kein Konto?",
       "signUp": "Kostenlos registrieren",
       "demoCredentials": "Demo-Zugangsdaten:",
+      "testMode": {
+        "heading": "Testmodus: anmelden als",
+        "failed": "Anmeldung mit dieser Rolle nicht möglich. Führen Sie den Datenbank-Seed aus, um die Demo-Benutzer anzulegen.",
+        "roles": {
+          "ADMIN": "Admin",
+          "DOCTOR": "Arzt",
+          "RECEPTIONIST": "Rezeption",
+          "LAB_TECH": "Labortechniker",
+          "ACCOUNTANT": "Buchhalter"
+        }
+      },
       "loginFailed": "Anmeldung fehlgeschlagen",
       "invalidCredentials": "Ungültige E-Mail oder Passwort. Bitte versuchen Sie es erneut.",
       "errorTitle": "Fehler",
