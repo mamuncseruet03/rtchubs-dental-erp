@@ -86,9 +86,10 @@ describe('GET /api/public/[slug]/slots', () => {
       workingHours: null,
       patientPortalEnabled: true,
     } as any)
-    vi.mocked(prisma.holiday.findFirst).mockResolvedValue({
-      name: 'Republic Day',
-    } as any)
+    vi.mocked(prisma.holiday.findMany).mockResolvedValue([
+      { name: 'Republic Day', date: new Date('2026-01-26'), isRecurring: false },
+    ] as any)
+    vi.mocked(prisma.staff.findFirst).mockResolvedValue({ id: 'd1' } as any)
 
     const res = await publicSlotsGET(
       makeReq('/api/public/test/slots?doctorId=d1&date=2026-01-26'),
@@ -108,7 +109,7 @@ describe('GET /api/public/[slug]/slots', () => {
       workingHours: null,
       patientPortalEnabled: true,
     } as any)
-    vi.mocked(prisma.holiday.findFirst).mockResolvedValue(null)
+    vi.mocked(prisma.holiday.findMany).mockResolvedValue([])
     vi.mocked(prisma.staff.findFirst).mockResolvedValue(null)
 
     const res = await publicSlotsGET(
@@ -129,9 +130,9 @@ describe('GET /api/public/[slug]/slots', () => {
       }),
       patientPortalEnabled: true,
     } as any)
-    vi.mocked(prisma.holiday.findFirst).mockResolvedValue(null)
+    vi.mocked(prisma.holiday.findMany).mockResolvedValue([])
     vi.mocked(prisma.staff.findFirst).mockResolvedValue({ id: 'd1' } as any)
-    vi.mocked(prisma.staffShift.findUnique).mockResolvedValue(null) // no shift, uses working hours
+    vi.mocked(prisma.staffShift.findMany).mockResolvedValue([]) // no shift, uses working hours
     vi.mocked(prisma.appointment.findMany).mockResolvedValue([
       { scheduledTime: '10:00', duration: 30 },
     ] as any)
@@ -161,12 +162,11 @@ describe('GET /api/public/[slug]/slots', () => {
       workingHours: null,
       patientPortalEnabled: true,
     } as any)
-    vi.mocked(prisma.holiday.findFirst).mockResolvedValue(null)
+    vi.mocked(prisma.holiday.findMany).mockResolvedValue([])
     vi.mocked(prisma.staff.findFirst).mockResolvedValue({ id: 'd1' } as any)
-    vi.mocked(prisma.staffShift.findUnique).mockResolvedValue({
-      startTime: '10:00',
-      endTime: '11:00',
-    } as any)
+    vi.mocked(prisma.staffShift.findMany).mockResolvedValue([
+      { staffId: 'd1', dayOfWeek: 0, startTime: '10:00', endTime: '11:00', isActive: true },
+    ] as any)
     vi.mocked(prisma.appointment.findMany).mockResolvedValue([])
 
     const res = await publicSlotsGET(

@@ -29,11 +29,21 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
             phone: true,
             email: true,
             dateOfBirth: true,
+            age: true,
             gender: true,
+            bloodGroup: true,
+            address: true,
+            city: true,
+            emergencyContactName: true,
+            emergencyContactPhone: true,
+            medicalHistory: true,
           },
         },
         items: {
           include: {
+            appointment: {
+              select: { id: true, scheduledDate: true, scheduledTime: true, status: true },
+            },
             procedure: {
               select: {
                 id: true,
@@ -137,6 +147,13 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
 
     // Update items if provided
     if (body.items !== undefined) {
+      // They are made anew, so their visit and treatment have to be carried over.
+      const links = (id: unknown) => {
+        const { appointmentId = null, treatmentId = null } =
+          existingPlan.items.find((i) => i.id === id) ?? {}
+        return { appointmentId, treatmentId }
+      }
+
       // Delete existing items
       await prisma.treatmentPlanItem.deleteMany({
         where: { treatmentPlanId: id },
@@ -178,6 +195,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
           estimatedCost: item.estimatedCost || 0,
           notes: item.notes || null,
           status: item.status || 'PENDING',
+          ...links(item.id),
         })),
       })
     }

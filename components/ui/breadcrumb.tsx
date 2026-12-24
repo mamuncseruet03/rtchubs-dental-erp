@@ -28,6 +28,7 @@ const ROUTE_LABELS: Record<string, string> = {
   // Sub-routes
   new: 'New',
   edit: 'Edit',
+  quotations: 'Quotations',
   invoices: 'Invoices',
   payments: 'Payments',
   insurance: 'Insurance',

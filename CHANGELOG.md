@@ -11,6 +11,64 @@ before it are not itemized here; see the git history and the
 
 ## [Unreleased]
 
+Adds a Schedule and a new patient record. Includes five database migrations
+(`20261223120000_schedule`, `20261223150000_plan_visits_and_recalls`,
+`20261223180000_patient_record`, `20261223210000_patient_billing_details`,
+`20261223230000_quotations`).
+
+### Added
+
+- **Schedule**: appointments by week, by day (a column for each doctor or chair)
+  and on a board of who is waiting, in a chair or finished. Click or drag to
+  book, drag to move or lengthen.
+- **Hours & Chairs**: several shifts a day for the clinic and for each doctor,
+  special dates, time off, and named chairs in place of the fixed 1 to 5.
+- Next free time, a check-in QR code for patients, and a report on how full the
+  schedule is.
+- **Calendar export**: the shown dates, or one visit, as an `.ics` file for
+  Google Calendar, Outlook and Apple Calendar. It holds no medical details.
+- **Booking from treatment plans**: a visit can be booked for planned
+  procedures. They are done when it is, and open again if it is called off.
+- **Recalls**: patients to invite back, with suggestions, and reminders by
+  email, SMS or WhatsApp. Automatic reminders are off until an admin turns
+  them on.
+- **Tooth chart**: permanent and primary teeth from the side and above, more
+  findings, and treatments planned or recorded as done from the chart, for
+  chosen teeth or the whole mouth. Replaces the earlier dental chart.
+- **Patient notes** with templates, files and a tooth; the front desk writes
+  administrative ones only.
+- **Photo gallery** by category, and message preferences for each patient.
+- **Activity** on the patient page, filtered by visits, treatments, clinical
+  notes, financial, medical history, documents and communications. What an SMS
+  said is not shown, only that it went out.
+- **Chart history**: the tooth chart as it was on an earlier day, and what
+  changed then.
+- **Budgets and billing totals** for each patient, and billing details for
+  invoices made out to someone else.
+- The medical history can be edited on the patient page.
+- **Quotations** (Billing > Quotations): made by hand or from a treatment plan,
+  with a discount per line and on the whole, a validity period, notes and
+  versions. The patient accepts or declines at the clinic or through a link that
+  asks for the last four digits of their phone number. An accepted quotation
+  becomes an invoice for the same amount, and payments can be collected on it.
+- The invoice page has the same layout as a quotation and links to it. Both
+  print as a letter from the clinic. "Send via Email" now sends the invoice.
+- Demo patients (patient ID starting with `DEMO-`) are marked as such, and
+  `npm run demo:remove` removes them.
+- Archived patients can be restored on their page.
+
+### Changed
+
+- The patient page has six tabs: Summary, Info, Clinical, Administration,
+  Gallery and Activity.
+- The treatment plan page shows the patient's details and medical history, the
+  plan's teeth and notes. Marking a procedure done records its treatment, and
+  the plan completes with its last one.
+- Booking or moving an appointment so that it overlaps another for the same
+  doctor or chair is refused with a 409 (`code: "OVERLAP"`) unless
+  `allowOverlap` is sent. Only an identical start time was checked before.
+- The three booking screens' free times all follow the same hours.
+
 ## [3.2.1] - 2026-12-06
 
 Fixes the setup wizard, which no newly signed-up clinic could reach, and a

@@ -13,7 +13,6 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/',
 }))
 // Panels with their own tests; they need the AI provider, a canvas and more.
-vi.mock('@/components/dental-chart', () => ({ DentalChart: () => null }))
 vi.mock('@/components/ai/patient-360', () => ({ Patient360: () => null }))
 vi.mock('@/components/ai/treatment-assist', () => ({ TreatmentAssist: () => null }))
 vi.mock('@/components/forms/patient-form-submissions', () => ({
@@ -133,9 +132,21 @@ describe('treatment page', () => {
 })
 
 describe('patient page', () => {
+  const clinical = {
+    findings: [],
+    plans: [],
+    treatments: [],
+    procedures: [],
+    doctors: [],
+    nextVisit: null,
+    lastVisit: null,
+    balance: { billed: 0, paid: 0, due: 0 },
+  }
   const page = (medicalHistory) => {
     api({
       '/api/patients/p1/timeline': { timeline: [] },
+      '/api/patients/p1/clinical': clinical,
+      '/api/patients/p1/': {},
       '/api/patients/p1': {
         patient: {
           ...patient,

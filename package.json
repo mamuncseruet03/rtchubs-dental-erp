@@ -53,6 +53,7 @@
     "db:seed": "prisma db seed",
     "storage:migrate": "npx tsx scripts/migrate-storage.ts",
     "db:studio": "prisma studio",
+    "demo:remove": "tsx --env-file-if-exists=.env scripts/remove-demo-patients.ts",
     "postinstall": "prisma generate",
     "test": "vitest run",
     "test:watch": "vitest",

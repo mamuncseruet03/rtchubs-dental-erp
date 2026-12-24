@@ -341,7 +341,10 @@ describe('GET /api/patient-portal/slots', () => {
   it('returns empty slots for holiday', async () => {
     mockPatientAuth()
     vi.mocked(prisma.hospital.findUnique).mockResolvedValue({ workingHours: null } as any)
-    vi.mocked(prisma.holiday.findFirst).mockResolvedValue({ name: 'Republic Day' } as any)
+    vi.mocked(prisma.holiday.findMany).mockResolvedValue([
+      { name: 'Republic Day', date: new Date('2026-01-26'), isRecurring: false },
+    ] as any)
+    vi.mocked(prisma.staff.findFirst).mockResolvedValue({ id: 'd1' } as any)
 
     const res = await slotsGET(makeReq('/api/patient-portal/slots?doctorId=d1&date=2026-01-26'))
     const body = await res.json()
@@ -355,7 +358,7 @@ describe('GET /api/patient-portal/slots', () => {
   it('returns 404 when doctor not found', async () => {
     mockPatientAuth()
     vi.mocked(prisma.hospital.findUnique).mockResolvedValue({ workingHours: null } as any)
-    vi.mocked(prisma.holiday.findFirst).mockResolvedValue(null)
+    vi.mocked(prisma.holiday.findMany).mockResolvedValue([])
     vi.mocked(prisma.staff.findFirst).mockResolvedValue(null)
 
     const res = await slotsGET(makeReq('/api/patient-portal/slots?doctorId=d-none&date=2026-03-15'))
@@ -373,9 +376,9 @@ describe('GET /api/patient-portal/slots', () => {
         lunchEnd: '14:00',
       }),
     } as any)
-    vi.mocked(prisma.holiday.findFirst).mockResolvedValue(null)
+    vi.mocked(prisma.holiday.findMany).mockResolvedValue([])
     vi.mocked(prisma.staff.findFirst).mockResolvedValue({ id: 'd1' } as any)
-    vi.mocked(prisma.staffShift.findUnique).mockResolvedValue(null) // use working hours
+    vi.mocked(prisma.staffShift.findMany).mockResolvedValue([]) // use working hours
     vi.mocked(prisma.appointment.findMany).mockResolvedValue([
       { scheduledTime: '10:00', duration: 30 },
     ] as any)

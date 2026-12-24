@@ -23,8 +23,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       include: {
         medicalHistory: true,
         appointments: {
-          take: 10,
-          orderBy: { scheduledDate: 'desc' },
+          take: 100,
+          orderBy: [{ scheduledDate: 'desc' }, { scheduledTime: 'desc' }],
           include: {
             doctor: {
               select: {
@@ -35,7 +35,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
           },
         },
         treatments: {
-          take: 10,
+          take: 100,
           orderBy: { createdAt: 'desc' },
           include: {
             procedure: {
@@ -53,7 +53,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
           },
         },
         invoices: {
-          take: 10,
+          take: 100,
           orderBy: { createdAt: 'desc' },
           include: {
             payments: true,
@@ -62,7 +62,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
         documents: {
           where: { isArchived: false },
           orderBy: { createdAt: 'desc' },
-          take: 20,
+          take: 300,
         },
         dentalChart: true,
         _count: {
@@ -138,12 +138,20 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       occupation,
       emergencyContactName,
       emergencyContactPhone,
+      isActive,
       emergencyContactRelation,
+      emergencyContactEmail,
+      billingName,
+      billingTaxId,
+      billingEmail,
+      billingAddress,
     } = body
 
     const patient = await prisma.patient.update({
       where: { id },
       data: {
+        // Archiving goes through DELETE, which also cancels the visits ahead.
+        ...(isActive === true ? { isActive } : {}),
         firstName,
         lastName,
         email,
@@ -160,6 +168,11 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
         emergencyContactName,
         emergencyContactPhone,
         emergencyContactRelation,
+        emergencyContactEmail,
+        billingName,
+        billingTaxId,
+        billingEmail,
+        billingAddress,
         // Clear cached AI summary so it regenerates on next view
         aiSummary: Prisma.JsonNull,
         aiSummaryAt: null,

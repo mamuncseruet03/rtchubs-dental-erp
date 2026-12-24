@@ -28,6 +28,7 @@ import {
   Clock,
   Link2,
   CalendarClock,
+  CalendarDays,
   Video,
   Zap,
   Star,
@@ -37,6 +38,7 @@ import {
   Upload,
   BookOpen,
   type LucideIcon,
+  BellRing,
 } from 'lucide-react'
 
 export interface NavItem {
@@ -76,6 +78,29 @@ export const navigation: NavSection[] = [
         title: 'Patients',
         href: '/patients',
         icon: Users,
+      },
+      {
+        title: 'Schedule',
+        href: '/schedule',
+        icon: CalendarDays,
+        subItems: [
+          {
+            title: 'Calendar',
+            href: '/schedule',
+            icon: CalendarDays,
+          },
+          {
+            title: 'Recalls',
+            href: '/schedule/recalls',
+            icon: BellRing,
+          },
+          {
+            title: 'Hours & Chairs',
+            href: '/schedule/settings',
+            icon: Clock,
+            roles: ['ADMIN', 'DOCTOR'],
+          },
+        ],
       },
       {
         title: 'Appointments',
@@ -134,6 +159,11 @@ export const navigation: NavSection[] = [
             title: 'Overview',
             href: '/billing',
             icon: Receipt,
+          },
+          {
+            title: 'Quotations',
+            href: '/billing/quotations',
+            icon: FileText,
           },
           {
             title: 'Invoices',

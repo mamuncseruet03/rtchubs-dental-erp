@@ -346,6 +346,19 @@
     body {
       background: white !important;
     }
+
+    /* A quotation or invoice prints as a letter, without the app around it. */
+    .bill-print {
+      display: block !important;
+    }
+
+    body:has(> .bill-print) > :not(.bill-print) {
+      display: none !important;
+    }
+  }
+
+  .bill-print {
+    display: none;
   }
 
   .print-only {

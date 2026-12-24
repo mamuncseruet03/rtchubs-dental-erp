@@ -4,6 +4,7 @@
  * the /api/ai/chat route (conversational action execution).
  */
 
+import { syncVisit } from '@/lib/visit-links'
 import { Prisma } from '@/lib/generated/prisma/client'
 import { prisma } from '@/lib/prisma'
 import { getTaxProvider } from '@/lib/tax'
@@ -269,6 +270,7 @@ export async function execCancelAppointment(params: Record<string, string>, hosp
       cancellationReason: params.reason || 'Cancelled via AI chat',
     },
   })
+  await syncVisit(prisma, appointment.id, 'CANCELLED')
 
   return {
     success: true,
@@ -378,6 +380,7 @@ export async function execCompleteAppointment(params: Record<string, string>, ho
     where: { id: appointment.id },
     data: { status: 'COMPLETED', checkedOutAt: new Date() },
   })
+  await syncVisit(prisma, appointment.id, 'COMPLETED')
 
   return {
     success: true,

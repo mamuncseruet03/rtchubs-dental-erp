@@ -114,6 +114,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const description = formData.get('description') as string | null
     const treatmentId = formData.get('treatmentId') as string | null
 
+    const photoCategory = formData.get('photoCategory') as string | null
+    const noteId = formData.get('noteId') as string | null
+
     if (!file) {
       return NextResponse.json({ error: await translateError('No file provided') }, { status: 400 })
     }
@@ -123,6 +126,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         { error: await translateError('Document type is required') },
         { status: 400 }
       )
+    }
+
+    if (
+      noteId &&
+      !(await prisma.patientNote.findFirst({
+        where: { id: noteId, patientId: id, hospitalId, deletedAt: null },
+      }))
+    ) {
+      return NextResponse.json({ error: await translateError('Note not found') }, { status: 404 })
     }
 
     // Validate file type
@@ -183,12 +195,16 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
           patientId: id,
           hospitalId,
           treatmentId: treatmentId || null,
+          noteId: noteId || null,
           fileName,
           originalName: file.name,
           fileType: file.type,
           fileSize: file.size,
           filePath: key,
           documentType: documentType as any,
+          photoCategory: ['INTRAORAL', 'EXTRAORAL', 'BEFORE_AFTER'].includes(photoCategory ?? '')
+            ? (photoCategory as any)
+            : null,
           description: description || null,
           uploadedBy: user?.id,
         },

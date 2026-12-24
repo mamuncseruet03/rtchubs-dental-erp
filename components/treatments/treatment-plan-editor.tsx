@@ -63,7 +63,8 @@ interface PlanItem {
   toothNumbers: string
   estimatedCost: number
   notes: string
-  // Set on a saved plan's items; the update must send it back to keep progress.
+  // Set on a saved plan's items; the update must send them back to keep progress.
+  id?: string
   status?: string
 }
 
@@ -119,6 +120,7 @@ export function TreatmentPlanEditor({ planId }: { planId?: string }) {
         setExpectedEndDate(plan.expectedEndDate ? plan.expectedEndDate.slice(0, 10) : '')
         setItems(
           plan.items.map((item: any) => ({
+            id: item.id,
             procedureId: item.procedureId,
             procedureName: item.procedure?.name ?? '',
             procedureCode: item.procedure?.code ?? '',
@@ -256,6 +258,7 @@ export function TreatmentPlanEditor({ planId }: { planId?: string }) {
             startDate: startDate || null,
             expectedEndDate: expectedEndDate || null,
             items: items.map((item, index) => ({
+              id: item.id,
               procedureId: item.procedureId,
               toothNumbers: item.toothNumbers || null,
               priority: index + 1,

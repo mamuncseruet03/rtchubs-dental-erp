@@ -16,7 +16,7 @@ const roleRoutes: Record<string, string[]> = {
 
 // Public routes that don't require authentication.
 //
-// Everything under /portal and /pay is patient-facing and must not be gated by
+// Everything under /portal, /pay and /quote is patient-facing and must not be gated by
 // the staff session: patients have their own cookie, issued by the OTP flow and
 // checked in app/portal/(secure)/layout.tsx. Gating them here sent patients to
 // the staff login page, which made the portal unreachable entirely.
@@ -29,6 +29,8 @@ const publicRoutes = [
   '/invite/accept',
   '/portal',
   '/pay',
+  '/quote',
+  '/check-in',
 ]
 
 // Read the full session (incl. role) for role-gated prefixes. getSessionCookie

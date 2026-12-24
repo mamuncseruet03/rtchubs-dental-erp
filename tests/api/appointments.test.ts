@@ -171,6 +171,7 @@ describe('Appointments API - POST /api/appointments', () => {
       hospitalId: 'hospital-1',
     } as any)
     vi.mocked(prisma.appointment.findFirst).mockResolvedValue(null) // No conflict
+    vi.mocked(prisma.appointment.findMany).mockResolvedValue([])
     vi.mocked(prisma.appointment.create).mockResolvedValue({
       id: 'new-apt-id',
       appointmentNo: 'APT202501150001',
