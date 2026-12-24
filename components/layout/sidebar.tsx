@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import { usePathname } from 'next/navigation'
 import { PanelLeftClose, PanelLeft } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { getNavigationForRole } from '@/config/nav'
+import { useRoleMenu } from './use-role-menu'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
@@ -23,7 +23,7 @@ export function Sidebar({ role, hospitalName, hospitalLogo, plan }: SidebarProps
   const tNav = useTranslations('nav')
   const tPlan = useTranslations('settings.subscription.planBadge')
   const pathname = usePathname()
-  const navigation = getNavigationForRole(role)
+  const navigation = useRoleMenu(role)
   const { isCollapsed, toggleSidebar } = useSidebar()
 
   return (

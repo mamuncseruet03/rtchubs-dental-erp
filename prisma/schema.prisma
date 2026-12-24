@@ -3320,3 +3320,11 @@ enum DataImportStatus {
   FAILED
   CANCELLED
 }
+
+model RoleMenu {
+  id String @id @default(cuid())
+  hospitalId String
+  role Role
+  hidden Json
+  @@unique([hospitalId,role])
+}
