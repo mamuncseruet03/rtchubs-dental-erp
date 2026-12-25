@@ -65,7 +65,7 @@
     "test:e2e:ui": "playwright test --ui",
     "test:all": "npm run test && npm run test:e2e",
     "prepare": "husky",
-    "tauri": "tauri"
+    "tauri": "node scripts/tauri.js"
   },
   "dependencies": {
     "@anthropic-ai/bedrock-sdk": "^1.1.3",
